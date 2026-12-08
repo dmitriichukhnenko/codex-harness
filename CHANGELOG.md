@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 · 2026-12-08
+
+- Discover the active Codex Desktop backend, registered installations, and managed runtimes from ordinary shells. Report the selected executable path, source, and version in doctor.
+
 ## 1.1.0 · 2026-12-08
 
 - Added the High-fidelity profile with a global workflow and six optional skills covering change scope, delivery, review, coordination, planning, and continuity.

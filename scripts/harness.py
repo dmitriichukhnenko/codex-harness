@@ -315,7 +315,9 @@ def manage(args, probe=native.probe):
         state, current, _ = installed(home)
         print_status(home, state, current)
         if command == "doctor":
-            verify(home, state, current, probe, native.executable(args.codex_bin), args.project)
+            exe = native.executable(args.codex_bin, home=home)
+            print(f"Codex executable: {exe}")
+            verify(home, state, current, probe, exe, args.project)
         elif read(home, JOURNAL):
             print("Warning: An interrupted transaction needs repair.")
         return
@@ -350,7 +352,9 @@ def manage(args, probe=native.probe):
             return
         changes, presence = prepare_changes(home, state, current, desired)
         if desired:
-            version = probe(native.executable(args.codex_bin), desired)
+            exe = native.executable(args.codex_bin, home=home)
+            print(f"Codex executable: {exe}")
+            version = probe(exe, desired)
             snapshot = payload.release_bytes(desired)
             revision = digest(snapshot)
             path = snapshot_path(revision)

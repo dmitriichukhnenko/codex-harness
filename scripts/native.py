@@ -2,21 +2,94 @@
 
 import json
 import os
+import platform
 import re
-import shutil
 import subprocess
 import tempfile
+from contextlib import contextmanager
+from dataclasses import dataclass
 from pathlib import Path
 
+import discovery
 from payload import blocks, root_toml, skill_metadata, toml
 from storage import Incompatible
 
+STARTUP_CONFIG = ("app-server", "--strict-config", "--print-startup-config")
+VERSION = re.compile(r"^codex(?:-cli)?[ \t]+([0-9][0-9a-zA-Z.+-]*)[ \t]*$", re.MULTILINE)
 
-def executable(value=None):
-    found = shutil.which(value or "codex")
-    if not found:
-        raise Incompatible("Codex CLI was not found. Put it on PATH or specify --codex-bin.")
-    return str(Path(found).resolve())
+
+@dataclass(frozen=True)
+class Executable:
+    path: Path
+    method: str
+    version: str
+
+    def __str__(self):
+        return f"{self.path} ({self.method}, Codex {self.version})"
+
+
+@contextmanager
+def isolated_home():
+    with tempfile.TemporaryDirectory(prefix="codex-harness probe \u00fc-") as directory:
+        root = Path(directory)
+        home, project = root / "home", root / "project"
+        home.mkdir()
+        project.mkdir()
+        yield home, project
+
+
+def executable(value=None, *, home=None):
+    system = platform.system()
+    home = home or discovery.env_path("CODEX_HOME") or Path.home() / ".codex"
+    override = value
+    method = "--codex-bin"
+    if override is None:
+        override = os.environ.get("CODEX_HARNESS_CODEX_BIN", "").strip() or None
+        method = "CODEX_HARNESS_CODEX_BIN"
+    if override is None:
+        candidates = discovery.automatic_paths(system, home)
+    else:
+        candidates = ((path, method) for path in discovery.named_paths(str(override), system))
+
+    checked = set()
+    failures = []
+    with isolated_home() as (probe_home, project):
+        write_sandbox_home(probe_home, None)
+        for path, source in candidates:
+            try:
+                # Keep the invocation path for CLI launchers that resolve helpers
+                # relative to their own location.
+                if not path.is_file():
+                    continue
+                path = path.absolute()
+            except (OSError, ValueError):
+                continue
+            if path in checked:
+                continue
+            checked.add(path)
+            try:
+                return Executable(path, source, executable_version(path, probe_home, project))
+            except Incompatible as error:
+                failures.append(f"{path} ({error})")
+
+    if override is not None:
+        message = f"Could not use the Codex executable selected by {method}."
+    else:
+        message = "No usable Codex executable found. Start Codex Desktop, install the CLI, or specify --codex-bin."
+    if failures:
+        message += " Checked " + ", ".join(failures[:3]) + "."
+    raise Incompatible(message)
+
+
+def executable_version(exe, home, project):
+    result = run_codex(exe, ["--version"], home, project, timeout=5)
+    version = VERSION.search(result.stdout)
+    if result.returncode or version is None:
+        raise Incompatible("unrecognized Codex version")
+    startup = run_codex(exe, STARTUP_CONFIG, home, project, timeout=10)
+    if startup.returncode:
+        raise Incompatible("isolated app-server startup failed")
+    return version[1]
 
 
 def codex_env(home):
@@ -81,27 +154,18 @@ def prompt_input(exe, home, project, prompt="Codex Harness compatibility probe."
 
 
 def probe(exe, release):
-    with tempfile.TemporaryDirectory(prefix="codex-harness probe \u00fc-") as directory:
-        root = Path(directory)
-        home, project = root / "home", root / "project"
-        home.mkdir()
-        project.mkdir()
-        version = run_codex(exe, ["--version"], home, project)
-        match = re.search(r"\bcodex(?:-cli)?\s+([0-9][0-9a-zA-Z.+-]*)", version.stdout)
-        if version.returncode or match is None:
-            raise Incompatible("The installed CLI did not report a recognizable Codex version.")
-        command = ["app-server", "--strict-config", "--print-startup-config"]
+    with isolated_home() as (home, project):
         (home / "config.toml").write_bytes(
             root_toml({"cli_auth_credentials_store": "file", "codex_harness_unknown_probe": "invalid"})
         )
-        negative = run_codex(exe, command, home, project)
+        negative = run_codex(exe.path, STARTUP_CONFIG, home, project)
         if not negative.returncode or "codex_harness_unknown_probe" not in (negative.stdout + negative.stderr):
             raise Incompatible("The installed CLI could not prove that strict configuration rejects unknown keys.")
         write_sandbox_home(home, release)
-        positive = run_codex(exe, command, home, project)
+        positive = run_codex(exe.path, STARTUP_CONFIG, home, project)
         if positive.returncode:
             raise Incompatible("The installed CLI rejected the isolated harness configuration in strict mode.")
-        messages, rendered = prompt_input(exe, home, project)
+        messages, rendered = prompt_input(exe.path, home, project)
         if release:
             expectations = []
             catalog = json.dumps([message.get("tools", []) for message in messages], ensure_ascii=False)
@@ -121,4 +185,4 @@ def probe(exe, release):
             absent = sorted({label for label, fragment in expectations if fragment not in rendered})
             if absent:
                 raise Incompatible("Codex did not discover expected isolated components: " + ", ".join(absent))
-        return match[1]
+        return exe.version

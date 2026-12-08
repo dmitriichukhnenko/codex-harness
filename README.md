@@ -4,7 +4,7 @@ Codex Harness adds a small global engineering workflow, focused subagents, and o
 
 ## Quick start
 
-Requirements are Python 3.11+ and a local Codex CLI on PATH. Use Git for upstream research and evaluation. From a cloned or extracted release, run one command.
+Requirements are Python 3.11+ and a local Codex CLI or Codex Desktop installation. Use Git for upstream research and evaluation. From a cloned or extracted release, run one command.
 
 | Shell | Install |
 | --- | --- |
@@ -40,7 +40,7 @@ Choose a profile with `--profile` or PowerShell `-Profile`. Use `--enable` and `
 | `status` | Show the active release, profile, and recorded versions |
 | `build` | Build a standalone release payload in the checkout |
 
-The home lookup order is `--codex-home`, `CODEX_HOME`, then the current user's `.codex` directory. `--codex-bin` selects a particular CLI. Add `--dry-run` for a preview. Commands run without input prompts and accept `--non-interactive` for scripts.
+The home lookup order is `--codex-home`, `CODEX_HOME`, then the current user's `.codex` directory. The manager can find Codex Desktop from an external shell. Use `--codex-bin` to select a particular CLI. Doctor reports the discovered path, method, and version. Add `--dry-run` for a preview. Commands run without input prompts and accept `--non-interactive` for scripts. [Executable discovery](docs/compatibility.md#executable-discovery)
 
 See the [installation and upgrade guide](docs/installation.md), [architecture](docs/architecture.md), [compatibility](docs/compatibility.md), [semantic fidelity audit](docs/semantic-audit.md), and [evaluation guide](docs/evaluation.md).
 

@@ -2,7 +2,6 @@ import contextlib
 import copy
 import io
 import os
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -33,9 +32,11 @@ class InstallationTests(unittest.TestCase):
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name).resolve()
         self.home = self.root / "Codex data ü 東京"
-        self.exe = patch.object(native, "executable", return_value="isolated-test-codex")
-        self.exe.start()
-        self.addCleanup(self.exe.stop)
+        selector = patch.object(native, "executable", return_value=native.Executable(
+            self.root / "isolated-test-codex", "running Desktop backend", "0.174.0-alpha.17",
+        ))
+        self.select_executable = selector.start()
+        self.addCleanup(selector.stop)
 
     def cmd(self, name, *options):
         return harness.parser().parse_args([name, "--codex-home", str(self.home), *options])
@@ -308,17 +309,25 @@ class InstallationTests(unittest.TestCase):
         self.assertIn("AGENTS.override.md takes precedence", out)
         self.assertIn("may suppress installed roles", out)
 
+    def test_doctor_reports_the_selected_executable(self):
+        self.run_command("install")
+        result = self.run_command("doctor", "--codex-bin", "fixture-codex")
+        self.select_executable.assert_called_with("fixture-codex", home=self.home)
+        self.assertIn("isolated-test-codex (running Desktop backend, Codex 0.174.0-alpha.17)", result)
 
-@unittest.skipUnless(os.environ.get("HARNESS_TEST_NATIVE") and shutil.which("codex"), "set HARNESS_TEST_NATIVE for an offline Codex integration check")
+
+@unittest.skipUnless(os.environ.get("HARNESS_TEST_NATIVE"), "set HARNESS_TEST_NATIVE for an offline Codex integration check")
 class NativeIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.exe = native.executable()
+
     def test_real_codex_accepts_balanced_and_experimental_profiles(self):
-        exe = native.executable()
-        self.assertTrue(native.probe(exe, payload.build("balanced")))
-        self.assertTrue(native.probe(exe, payload.build("experimental", enabled=["model-replacement"])))
+        self.assertTrue(native.probe(self.exe, payload.build("balanced")))
+        self.assertTrue(native.probe(self.exe, payload.build("experimental", enabled=["model-replacement"])))
 
     def test_autonomous_guidance_survives_a_client_developer_override(self):
         release = payload.build("autonomous")
-        exe = native.executable()
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             home, project = root / "home", root / "project"
@@ -327,7 +336,7 @@ class NativeIntegrationTests(unittest.TestCase):
             native.write_sandbox_home(home, release)
             marker = "Client developer instructions for this test."
             result = native.run_codex(
-                exe, ["debug", "prompt-input", "-c", f'developer_instructions="{marker}"', "Read-only startup check."],
+                self.exe.path, ["debug", "prompt-input", "-c", f'developer_instructions="{marker}"', "Read-only startup check."],
                 home, project,
             )
             self.assertEqual(0, result.returncode, result.stderr)
@@ -337,8 +346,7 @@ class NativeIntegrationTests(unittest.TestCase):
 
     def test_high_fidelity_survives_client_override_and_advertises_lazy_skills(self):
         release = payload.build("high-fidelity")
-        exe = native.executable()
-        self.assertTrue(native.probe(exe, release))
+        self.assertTrue(native.probe(self.exe, release))
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             home, project = root / "home", root / "project"
@@ -347,7 +355,7 @@ class NativeIntegrationTests(unittest.TestCase):
             native.write_sandbox_home(home, release)
             marker = "Client developer instructions for this test."
             result = native.run_codex(
-                exe, ["debug", "prompt-input", "-c", f'developer_instructions="{marker}"', "Read-only startup check."],
+                self.exe.path, ["debug", "prompt-input", "-c", f'developer_instructions="{marker}"', "Read-only startup check."],
                 home, project,
             )
             self.assertEqual(0, result.returncode, result.stderr)

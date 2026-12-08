@@ -163,9 +163,10 @@ def write_result(output, report):
 def evaluate(args):
     if args.live and not args.local_url and not os.environ.get("OPENAI_API_KEY"):
         raise HarnessError("Live evaluation requires OPENAI_API_KEY provided to Codex for this invocation.")
-    exe = native.executable(args.codex_bin)
+    binary = native.executable(args.codex_bin)
+    exe = binary.path
     arms = release_arms(args.suite, args.profile or "balanced")
-    version = native.probe(exe, arms[-1][1])
+    version = native.probe(binary, arms[-1][1])
     cases = SUITES[args.suite]
     comparison = args.suite != "standard"
     output = args.output or HERE.parent / "build" / "eval" / uuid.uuid4().hex[:12]

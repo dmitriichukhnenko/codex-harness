@@ -20,6 +20,8 @@ Omitting the profile keeps existing component choices on reinstallation or updat
 
 Select High-fidelity with `./install.ps1 -Profile High-Fidelity`, `bash ./harness.sh install --profile high-fidelity`, or `python scripts/harness.py install --profile high-fidelity`. An existing installation can use the same commands to switch profiles. Open a fresh CLI session or Desktop chat to load the updated global guidance.
 
+You can run `./doctor.ps1` from ordinary Windows PowerShell with only Codex Desktop installed. The manager checks the running backend and registered application before falling back to Desktop caches. For a particular CLI, pass `-CodexBin "path to codex.exe"` or use `--codex-bin` with the Python or Bash interface. [Discovery order](compatibility.md#executable-discovery)
+
 ### Components
 
 - `core` supplies the main engineering workflow. When `autonomous` is also selected, global `AGENTS.md` carries the workflow and the developer setting points to it.

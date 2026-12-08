@@ -170,7 +170,7 @@ class EvaluationTests(unittest.TestCase):
                 local_url=None, model="fixture-model", reasoning="low", profile=None, codex_bin=None,
             )
             with (
-                patch.object(native, "executable", return_value="fixture-codex"),
+                patch.object(native, "executable", return_value=native.Executable(Path("fixture-codex"), "PATH", "fixture-version")),
                 patch.object(native, "probe", return_value="fixture-version"),
                 patch.object(native, "prompt_input", side_effect=capture),
                 patch.object(evaluation, "make_project", side_effect=lambda path, *_: path.mkdir()),
