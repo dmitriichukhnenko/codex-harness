@@ -1,6 +1,6 @@
 ---
 name: harness-fidelity-review
-description: Review change candidates with confirmed, plausible, and refuted evidence states, especially for uncertain runtime conditions or guards outside the diff.
+description: Check disputed or uncertain patch findings. Trace real callers and guards to confirm defects, retain plausible risks, or rule out false alarms.
 ---
 
 # Verify review candidates

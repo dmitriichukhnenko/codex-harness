@@ -1,6 +1,6 @@
 ---
 name: harness-fidelity-coordinate
-description: Trace code efficiently or coordinate authorized subagents with bounded exploration, disjoint ownership, and evidence-based handoffs.
+description: Trace an unfamiliar feature through several paths or split independent work among authorized teammates. Find the owners and tests with bounded reads, then verify the combined evidence.
 ---
 
 # Search and coordinate with bounded scope

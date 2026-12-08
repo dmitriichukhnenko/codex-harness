@@ -1,6 +1,6 @@
 ---
 name: harness-fidelity-plan
-description: Plan or independently verify a consequential change with dependency order, reusable code paths, observable outcomes, and scope-aware checks.
+description: Work out what must land first for a change across components, or prove a consequential change works through its real command, API, or UI.
 ---
 
 # From exploration to an executable plan

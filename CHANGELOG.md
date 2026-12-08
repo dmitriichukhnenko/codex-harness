@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0 · 2026-12-08
+
+- Route High-fidelity tasks to skills and authorized custom roles using ordinary requests and newly observed needs. Restore relevant workflow guidance and incomplete checks when work resumes.
+- Add workflow evaluations that distinguish advertised skills, observed skill reads, child role metadata, and task outcomes.
+
 ## 1.1.1 · 2026-12-08
 
 - Discover the active Codex Desktop backend, registered installations, and managed runtimes from ordinary shells. Report the selected executable path, source, and version in doctor.

@@ -15,6 +15,14 @@ The harness is an additive layer in Codex home. The installed files are self-con
 
 The agents inherit parent model, reasoning, and security settings. Their read-only roles are instructions for behavior. The active sandbox and approval configuration enforce the actual permission boundary. Codex advertises role descriptions and skill metadata. Full role and skill instructions load when used. High-fidelity uses six additional skills for decision procedures and worked examples. Its always-loaded workflow carries the criteria needed for everyday decisions. Balanced and Autonomous retain their compact workflows and skill catalogs. See the [component audit](semantic-audit.md).
 
+## Automatic workflow selection
+
+High-fidelity checks the available skills at intake, at a change of work phase, and when recovering from a handoff or reduced context. A relevant procedure is read from the native catalog when it would change the work. Routine edits and lookups stay inline.
+
+The compact design skill helps choose an unsettled approach. The fidelity planning skill helps order delivery and prove the agreed behavior at its real entry point. The compact diagnosis skill finds the cause of an unexplained fault. The fidelity change skill applies to a concrete edit that crosses a contract or owns a compatibility decision. The compact review skill covers a focused diff review. The fidelity review skill covers findings that require confirmation, refutation, or a decision about uncertainty.
+
+The main workflow matches authorized delegation to the actual question. Explorers trace code paths, architects compare designs, debuggers reproduce faults, implementers own bounded edits, and reviewers independently verify changes. The parent still checks the integrated result. The resume procedure preserves workflow choices, observed evidence, and outstanding checks, and asks the next session to recover missing skill instructions from its current catalog.
+
 ## Ownership and writes
 
 Python's TOML parser reads the existing configuration and validates the proposed document. The serializer emits a typed set of owned top-level strings. It places these values in a delimited section at the start of the file, before any user TOML tables. All original bytes remain in place after that section, including comments and line endings. Settings with user-owned names trigger a conflict. The global Markdown document follows the same ownership pattern.

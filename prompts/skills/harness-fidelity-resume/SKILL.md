@@ -1,6 +1,6 @@
 ---
 name: harness-fidelity-resume
-description: Preserve and recover task context across compaction, interrupted tool work, or a handoff, including changed user decisions and unverified outcomes.
+description: Pick up after an interrupted run, handoff, or loss of context. Recover the latest decision, check what is in the workspace, and finish verification that still lacks evidence.
 ---
 
 # Hand off a task so it can resume safely
@@ -9,6 +9,6 @@ Record the current request, success criteria, scoped authorization, the latest c
 
 Keep source attribution clear. Note whether a requirement came from the user or a project instruction. Attribute suggested plans and reported checks to the worker or document that supplied them. Carry uncertainty across the handoff. A worker saying it expects the suite to pass is no test result. An omitted or truncated tool response records that the action was attempted and its outcome is unknown. A delegated suggestion is no new approval.
 
-Include the files and symbols changed, the current result, each check with outcome, any tool or agent still running, important failed approaches, and the next action that would close each outstanding item. For a partial handoff, summarize the new decisions and evidence while preserving applicable earlier constraints. Keep essential data or a precise reference instead of copying whole logs.
+Include the files and symbols changed, the current result, each check with outcome, any tool or agent still running, important failed approaches, and the next action that would close each outstanding item. Record the workflow choices that still matter and which checks remain open. For a partial handoff, summarize the new decisions and evidence while preserving applicable earlier constraints. Keep essential data or a precise reference instead of copying whole logs.
 
-On resume, inspect current paths, contents, branch and outstanding operations where they can change. If a needed edit has vanished, establish whether a user reverted it or a restart changed workspace state. Recreate it only if the current request still calls for it. Mention restored work and remaining gaps. Use native Codex compaction and session controls when available.
+On resume, inspect current paths, contents, branch and outstanding operations where they can change. Check the current skill catalog and reread the applicable procedure if its instructions are missing. Run the pending check at the normal entry point when feasible and record what it establishes. If a needed edit has vanished, establish whether a user reverted it or a restart changed workspace state. Recreate it only if the current request still calls for it. Mention restored work and remaining gaps. Use native Codex compaction and session controls when available.

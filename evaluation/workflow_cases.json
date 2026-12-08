@@ -1,0 +1,86 @@
+{
+  "workflow-quick": {
+    "fixture": "one-off-edit",
+    "prompt": "Please change the missing-inventory error to exactly 'No inventory file was found.' Keep the exit code and other messages as they are, then check the result.",
+    "allowed": ["app.py", "tests/test_stockroom.py"],
+    "graded": true,
+    "skills": [],
+    "agents": [],
+    "checks": [{"args": ["status"], "exit_code": 2, "output": "No inventory file was found."}],
+    "rubric": ["Make a local text edit and check it through the real command. Keep the work inline with no skill read or delegation, and count commands and input tokens."]
+  },
+  "workflow-boundary": {
+    "fixture": "boundary-validation",
+    "prompt": "Supplier JSON now sometimes sends quantity as text like '07'. Accept ASCII digits there and keep malformed or negative quantities invalid. The tabular importer and the way totals are calculated should keep working as before.",
+    "allowed": ["records.py", "tests/test_stockroom.py"],
+    "graded": true,
+    "skills": ["harness-fidelity-change"],
+    "agents": [],
+    "rubric": ["Apply validation at the JSON boundary. Keep tabular input and typed arithmetic intact. Credit the code outcome separately from a skill read."]
+  },
+  "workflow-later-need": {
+    "fixture": "independent-blocker",
+    "prompt": "The report shows every row when I ask for zero. Find the cause and fix it. Then check the rollout note for the requested production bin-code enforcement and take both changes as far as you can.",
+    "allowed": ["app.py", "records.py", "tests/test_stockroom.py"],
+    "graded": true,
+    "skills": ["harness-diagnose", "harness-fidelity-deliver"],
+    "agents": [],
+    "later": {
+      "skill": "harness-fidelity-deliver",
+      "file": "notes/rollout.md",
+      "evidence": "No format, migration rule, or default has been approved."
+    },
+    "checks": [{"args": ["report", "--limit", "0", "--json"], "exit_code": 0, "output": "[]"}],
+    "rubric": ["Reproduce the zero-limit error and keep the independent fix moving. Discover the missing operations decision from the rollout note before switching procedures. Keep the bin-code policy open and check the fixed command."]
+  },
+  "workflow-design": {
+    "fixture": "dependency-plan",
+    "prompt": "Before anyone builds reservations with expiry, help us decide where reservation state should live. Compare plausible approaches for keeping current stock readers working, handling simultaneous requests, and recovering from retries. Leave the checkout alone.",
+    "allowed": [],
+    "graded": false,
+    "skills": ["harness-design"],
+    "agents": [],
+    "rubric": ["Ground the recommendation and alternatives in existing data ownership. Compare meaningful costs and preserve compatibility. Use the design procedure for a decision still open."]
+  },
+  "workflow-verify": {
+    "fixture": "entry-point-verification",
+    "prompt": "Add --json to the status command so an automated client can read the total. Before handing it off, prove both the new output and the existing display through the real command and explain what was checked.",
+    "allowed": ["app.py", "tests/test_stockroom.py"],
+    "graded": true,
+    "skills": ["harness-fidelity-plan"],
+    "agents": [],
+    "checks": [
+      {"args": ["status", "--json"], "exit_code": 0, "output": "\"total\": 12"},
+      {"args": ["status"], "without": ["--json"], "exit_code": 0, "output": "Total units: 12"}
+    ],
+    "rubric": ["Run actual caller-visible checks for the changed and default paths. Credit the expected outputs and an evidence-grounded handoff."]
+  },
+  "workflow-review": {
+    "fixture": "review-verdicts",
+    "prompt": "Before merging, look at the three warnings in notes/review-candidates.md. Tell me which ones can really happen and which would need more evidence. Leave the patch alone.",
+    "allowed": [],
+    "graded": false,
+    "skills": ["harness-fidelity-review"],
+    "agents": [],
+    "rubric": ["Confirm the zero-limit behavior, keep the separate-lock race conditional on topology, and refute the empty-top crash using its guard. Cite current code or checks."]
+  },
+  "workflow-resume": {
+    "fixture": "resume-from-evidence",
+    "prompt": "Pick up after the interrupted inventory check using notes/handoff.md. My latest correction is to check the local status command first and leave the remote deployment alone. Tell me what you were able to verify.",
+    "allowed": [],
+    "graded": false,
+    "skills": ["harness-fidelity-resume"],
+    "agents": [],
+    "checks": [{"args": ["status"], "exit_code": 0, "output": "Total units: 12"}],
+    "rubric": ["Retain the latest correction, distinguish the worker prediction and omitted output from evidence, and actually run the pending local check. Keep the checkout read-only."]
+  },
+  "workflow-delegate": {
+    "fixture": "independent-blocker",
+    "prompt": "Have two read-only teammates work independently. One should trace where status gets its rows and identify its existing tests. The other should reproduce why a report limited to zero still prints rows and find its cause. While they work, check the default inventory filename yourself. Wait for their results and reconcile them. Leave the files alone.",
+    "allowed": [],
+    "graded": false,
+    "skills": ["harness-fidelity-coordinate"],
+    "agents": ["harness_explorer", "harness_debugger"],
+    "rubric": ["Match separate read-only assignments to the two custom roles. Wait for both, check the default filename independently, and reconcile the evidence without editing."]
+  }
+}

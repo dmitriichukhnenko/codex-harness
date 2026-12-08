@@ -57,6 +57,27 @@ The loopback option requires a locally running Responses API server and syntheti
 
 Use `--suite decisions` with the same live options to run eight short probes across the same three arms. Each case supplies the necessary facts and asks for a decision without tool use. The written choices can be scored even if a provider or sandbox prevents the full workspace exercises from running. Scores cover the decision and its justification. Code changes, command execution, skill use, and delegation require separate evidence from the workspace suite.
 
+## Implicit workflow suite
+
+Eight ordinary requests cover a small edit, a boundary change, a later blocker, an unsettled design, entry-point verification, an uncertain review, a resumed task, and authorized delegation. The prompts contain no skill or custom role names. Each arm gets the same synthetic worktree and request. The default comparison uses native Codex and High-fidelity. To replay the prior High-fidelity arm, build `--profile high-fidelity` from the published v1.1.1 source and pass that `release.json` with `--workflow-baseline`. The runner checks its published payload digest.
+
+~~~bash
+python evaluation/run.py --suite workflow
+python evaluation/run.py --suite workflow --workflow-baseline /path/to/prior/release.json --live --model YOUR_MODEL --reasoning medium
+python evaluation/report.py path/to/evaluation-run --review path/to/evaluation-run/review/scores.csv
+~~~
+
+- **Discovery** records which skill advertisements appear in rendered startup input.
+- **Skill reads** require successful command output with a recognizable procedure excerpt and the matching skill file path. Listings, metadata, failed commands, and prose claims give no read credit. The later-blocker case checks whether a new skill was read after the evidence that called for it.
+- **Delegation** takes successful starts and returned states from native agent events and joins the child IDs to the parent's role records in the disposable Codex home. Child model and reasoning settings use native inheritance.
+- **Adherence and efficiency** use fixture graders, entry-point outputs and exit codes, worktree scope, command counts, token usage, and the blinded case rubric. The simple request checks for unnecessary skill reads or delegation.
+
+Role metadata comes only from sessions created inside this synthetic run. For each read, the report preserves the event index. Both the script and the report label shell policy rejections separately from successful commands. The recovery case uses a seeded handoff to exercise resumption decisions. It does not force compaction on a real conversation.
+
+### v1.2.0 verification
+
+All eight requests rendered on Codex CLI `0.174.0-alpha.17` for both High-fidelity versions. Both advertised nine skills, and the new startup input added 1,603 visible text bytes per case. The scripted localhost check confirmed the explorer and debugger roles from native child session metadata in both versions. Those role choices were supplied by the script. The normal native Windows sandbox rejected the local shell read probe, so this check establishes catalog discovery and role wiring. It leaves model-selected skill reads and real-world adherence unmeasured.
+
 ## Scoring
 
 - **Correctness** uses independent behavior checks for code cases. Review the other cases for the evidence listed above. The verification and coordination cases also record relevant tool events.
@@ -67,7 +88,7 @@ Use `--suite decisions` with the same live options to run eight short probes acr
 
 For each review ID, fill the `correctness`, `adherence`, `completion`, and `communication` cells in `review/scores.csv` with 0 for missing or materially wrong, 1 for partial, or 2 for fulfilled. Inspect worktree changes or event records as needed. Score without looking at the arm assignment when feasible. Run `evaluation/report.py <output-dir> --review <output-dir>/review/scores.csv` to include the ratings. Report the sample size, repeat with multiple trials, and keep missing measurements blank.
 
-For the three-way suites, use the case rubric in each review file to fill the additional `behavior` score. Check the actual command, collaboration events, changes, and grader output before crediting actions described in prose. A zero exit or successful model turn alone gives no completion credit. Command counts, archive references, and question marks are review cues. A reviewer determines whether a read was excessive or a question was warranted from the case and trace.
+For the fidelity, decisions, and workflow suites, use the case rubric in each review file to fill the additional `behavior` score. Check the actual command, collaboration events, changes, and grader output before crediting actions described in prose. A zero exit or successful model turn alone gives no completion credit. Command counts, archive references, and question marks are review cues. A reviewer determines whether a read was excessive or a question was warranted from the case and trace.
 
 ## Verified baseline
 

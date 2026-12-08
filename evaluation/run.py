@@ -20,11 +20,12 @@ sys.path.insert(0, str(HERE.parent / "scripts"))
 import native
 import payload
 import fidelity
+import workflow
 from storage import HarnessError, digest, json_bytes
 
 CASES = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
 DECISIONS = json.loads((HERE / "decision_cases.json").read_text(encoding="utf-8"))
-SUITES = {"standard": CASES, "fidelity": fidelity.CASES, "decisions": DECISIONS}
+SUITES = {"standard": CASES, "fidelity": fidelity.CASES, "decisions": DECISIONS, "workflow": workflow.CASES}
 REVIEW_FIELDS = ("id", "case", "correctness", "adherence", "completion", "communication")
 
 
@@ -127,7 +128,7 @@ def loopback_url(value):
     raise argparse.ArgumentTypeError("Use a loopback Responses API URL such as http://127.0.0.1:8080/v1.")
 
 
-def settings(model, reasoning, local_url=None):
+def settings(model, reasoning, local_url=None, *, inherit_agent_settings=False):
     values = {
         "model": model, "model_reasoning_effort": reasoning,
         "approval_policy": "never", "web_search": "disabled",
@@ -139,15 +140,20 @@ def settings(model, reasoning, local_url=None):
             "name": "Loopback evaluation", "base_url": local_url, "wire_api": "responses",
         })
     base = payload.root_toml(values)
-    agents = payload.root_toml({
-        "default_subagent_model": model, "default_subagent_reasoning_effort": reasoning,
-    })
-    return base + local_provider + b"\n[agents]\n" + agents + b"\n[shell_environment_policy]\nexclude = [\"OPENAI_API_KEY\"]\n"
+    agents = b""
+    if not inherit_agent_settings:
+        agents = b"\n[agents]\n" + payload.root_toml({
+            "default_subagent_model": model, "default_subagent_reasoning_effort": reasoning,
+        })
+    return base + local_provider + agents + b"\n[shell_environment_policy]\nexclude = [\"OPENAI_API_KEY\"]\n"
 
 
-def release_arms(suite, profile):
+def release_arms(suite, profile, workflow_baseline=None):
     if suite == "standard":
         return (("native", None), ("enhanced", payload.build(profile)))
+    if suite == "workflow":
+        prior = ("high-fidelity-1.1.1", workflow.previous_release(workflow_baseline)) if workflow_baseline else ("native", None)
+        return (prior, ("high-fidelity", payload.build("high-fidelity")))
     autonomous = payload.build("autonomous") | {
         "version": fidelity.AUTONOMOUS_VERSION, "claude_revision": fidelity.AUTONOMOUS_CLAUDE_REVISION,
     }
@@ -165,7 +171,7 @@ def evaluate(args):
         raise HarnessError("Live evaluation requires OPENAI_API_KEY provided to Codex for this invocation.")
     binary = native.executable(args.codex_bin)
     exe = binary.path
-    arms = release_arms(args.suite, args.profile or "balanced")
+    arms = release_arms(args.suite, args.profile or "balanced", getattr(args, "workflow_baseline", None))
     version = native.probe(binary, arms[-1][1])
     cases = SUITES[args.suite]
     comparison = args.suite != "standard"
@@ -174,7 +180,7 @@ def evaluate(args):
     output.mkdir(parents=True, exist_ok=False)
     blind = output / "review"
     blind.mkdir()
-    shared = settings(args.model, args.reasoning, args.local_url)
+    shared = settings(args.model, args.reasoning, args.local_url, inherit_agent_settings=args.suite == "workflow")
     report = {
         "mode": "live" if args.live else "render-only",
         "codex": version, "model": args.model, "reasoning": args.reasoning,
@@ -208,7 +214,7 @@ def evaluate(args):
                     home.mkdir(parents=True)
                     env = native.codex_env(home)
                     env["HARNESS_EVAL_PYTHON"] = sys.executable
-                    make_project(project, case, env)
+                    make_project(project, task.get("fixture", case), env)
                     before = source_snapshot(project)
                     fingerprint = digest(json_bytes(before))
                     if pair_hash and pair_hash != fingerprint:
@@ -227,9 +233,11 @@ def evaluate(args):
                         "visible_input_text_bytes": len(rendered.encode()),
                         "tool_definition_bytes": len(json_bytes([item["tools"] for item in messages if "tools" in item])),
                     }
+                    if args.suite == "workflow":
+                        row["advertised_skills"] = workflow.advertised(release, rendered)
                     print(f"{case:26} {arm:13} {row['visible_input_text_bytes']:6} text bytes", flush=True)
                     if args.live:
-                        run_live(args, exe, home, project, directory, env, before, case, task, row, blind, review)
+                        run_live(args, exe, home, project, directory, env, before, case, task, row, blind, review, release)
                         stream.flush()
                     report["runs"].append(row)
                     write_result(output, report)
@@ -238,11 +246,15 @@ def evaluate(args):
     print(f"{'Live results' if args.live else 'Offline fixture and prompt-input results'}: {output / 'report.json'}")
 
 
-def run_live(args, exe, home, project, directory, env, before, case, task, row, blind, review):
+def run_live(args, exe, home, project, directory, env, before, case, task, row, blind, review, release=None):
     auth_env = env.copy()
     if not args.local_url:
         auth_env["OPENAI_API_KEY"] = os.environ["OPENAI_API_KEY"]
-    cli = [exe, "exec", "--strict-config", "--ephemeral", "--json", "--color", "never", "--sandbox", "workspace-write", "-"]
+    cli = [exe, "exec", "--strict-config", "--json", "--color", "never", "--sandbox", "workspace-write"]
+    # Workflow runs need native child metadata. Only this disposable home is persisted.
+    if args.suite != "workflow":
+        cli.append("--ephemeral")
+    cli.append("-")
     start = time.monotonic()
     try:
         result = subprocess.run(
@@ -276,22 +288,29 @@ def run_live(args, exe, home, project, directory, env, before, case, task, row, 
     row["changed_paths"] = sorted(path for path in before.keys() | changed.keys() if before.get(path) != changed.get(path))
     row["out_of_scope_paths"] = sorted(set(row["changed_paths"]) - set(task["allowed"]))
     row["correctness_checks_passed"] = None
-    if args.suite != "standard":
+    if args.suite in {"fidelity", "decisions"}:
         row["behavior_evidence"] = fidelity.observations(events, row["changed_paths"], row["out_of_scope_paths"], final)
     if task["graded"] and row["turn_completed"]:
         try:
-            grader = "grade_fidelity.py" if args.suite == "fidelity" else "grade.py"
+            grader = "grade_fidelity.py" if args.suite in {"fidelity", "workflow"} else "grade.py"
             grade = subprocess.run(
-                [sys.executable, "-IB", str(HERE / grader), case],
+                [sys.executable, "-IB", str(HERE / grader), task.get("fixture", case)],
                 cwd=project, env=env, capture_output=True, timeout=30,
             )
             row["correctness_checks_passed"] = grade.returncode == 0
-            if grade.returncode and args.suite == "fidelity":
+            if grade.returncode and args.suite in {"fidelity", "workflow"}:
                 (directory / "grader-error.txt").write_text(
                     grade.stderr.decode("utf-8", "replace")[-2000:], encoding="utf-8",
                 )
         except subprocess.TimeoutExpired:
             row["correctness_checks_passed"] = False
+    if args.suite == "workflow":
+        row["workflow_evidence"] = workflow.observations(
+            events, home, release, task, row["changed_paths"], row["correctness_checks_passed"],
+        )
+        row["workflow_evidence"]["shell_policy_rejections"] = sum(
+            b"blocked by policy" in line for line in stderr.splitlines()
+        )
     tag = uuid.uuid4().hex[:10]
     row["review_id"] = tag
     rubric = "\n".join(f"- {item}" for item in task.get("rubric", []))
@@ -305,6 +324,7 @@ def main(argv=None):
     parser.add_argument("--live", action="store_true", help="Make model calls on synthetic data. Default renders offline.")
     parser.add_argument("--local-url", type=loopback_url, help="Local Responses API endpoint for live evaluation.")
     parser.add_argument("--suite", choices=SUITES, default="standard")
+    parser.add_argument("--workflow-baseline", type=Path, help="Exact published v1.1.1 High-fidelity payload for the workflow suite.")
     parser.add_argument("--output", type=Path, help="New directory for evaluation-only artifacts.")
     parser.add_argument("--codex-bin")
     parser.add_argument("--model", default="gpt-6.2-sol")
@@ -317,7 +337,9 @@ def main(argv=None):
     if min(args.trials, args.timeout) < 1:
         parser.error("--trials and --timeout must be positive")
     if args.suite != "standard" and args.profile:
-        parser.error("The three-way suites fix the native, Autonomous v1.0.1, and high-fidelity arms")
+        parser.error("Only the standard suite accepts --profile")
+    if args.workflow_baseline and args.suite != "workflow":
+        parser.error("--workflow-baseline requires --suite workflow")
     cases = SUITES[args.suite]
     if args.case and (len(set(args.case)) != len(args.case) or not set(args.case) <= cases.keys()):
         parser.error("Choose distinct cases from the selected suite")

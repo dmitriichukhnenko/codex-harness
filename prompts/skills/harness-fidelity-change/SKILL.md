@@ -1,6 +1,6 @@
 ---
 name: harness-fidelity-change
-description: Choose what to change in an implementation or fix when abstractions, input validation, legacy paths, or unrelated cleanup are at issue.
+description: Change what an importer accepts, share a rule between existing callers, or retire an old path while keeping callers working. For edits where scope or contracts need judgment.
 ---
 
 # Keep a code change within its contract

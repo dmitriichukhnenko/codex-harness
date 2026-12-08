@@ -1,6 +1,6 @@
 ---
 name: harness-fidelity-deliver
-description: Resolve ambiguity and finish a request with multiple deliverables, independent blockers, or a choice that may need the user's answer.
+description: Finish the parts of a request you can while a requirement, decision, or dependency is pending. Decide which details to infer and which need the user's answer.
 ---
 
 # Choose when to ask and when to continue

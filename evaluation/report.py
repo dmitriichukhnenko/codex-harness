@@ -18,6 +18,29 @@ def average(results):
     return f"{mean(values):.1f}" if values else "—"
 
 
+def report_workflow(results, arms, manual):
+    print("\n| Case | Arm | Advertised skills | Expected skill reads | Other skill reads | Later read | Roles matched | CLI checks | Mean commands | Shell policy rejections | Behavior score (0–2) |")
+    print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |")
+    for case in dict.fromkeys(entry["case"] for entry in results["cases"]):
+        for arm in arms:
+            rows = [row for row in results["runs"] if row["case"] == case and row["arm"] == arm]
+            evidence = [row["workflow_evidence"] for row in rows if "workflow_evidence" in row]
+            expected_reads = sum(len(item["expected_skills"]) for item in evidence)
+            actual_reads = sum(len(item["expected_reads_observed"]) for item in evidence)
+            values = [
+                case, arm, average(len(row["advertised_skills"]) for row in rows),
+                f"{actual_reads}/{expected_reads}" if expected_reads else "—",
+                average(len(item["unexpected_reads_observed"]) for item in evidence),
+                fraction(item["later_read_observed"] for item in evidence),
+                fraction(item["roles_matched"] for item in evidence if item["expected_roles"]),
+                fraction(check for item in evidence for check in item["procedure_checks"]["entry_point_checks"]),
+                average(item["command_events"] for item in evidence),
+                sum(item.get("shell_policy_rejections", 0) for item in evidence) if evidence else "—",
+                average(manual.get(row.get("review_id"), {}).get("behavior") for row in rows),
+            ]
+            print("| " + " | ".join(values) + " |")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
@@ -26,6 +49,9 @@ def main():
     results = json.loads((args.directory / "report.json").read_text(encoding="utf-8"))
     comparison = results.get("suite") in {"fidelity", "decisions"}
     arms = ("native", "autonomous", "high-fidelity") if comparison else ("native", "enhanced")
+    if results.get("suite") == "workflow":
+        prior = "high-fidelity-1.1.1" if "high-fidelity-1.1.1" in results["arms"] else "native"
+        arms = (prior, "high-fidelity")
     manual = {}
     if args.review:
         with args.review.open(encoding="utf-8-sig", newline="") as stream:
@@ -61,6 +87,8 @@ def main():
         print("| " + " | ".join(map(str, metrics)) + " |")
     if any(seen != expected for seen in counts.values()):
         print("At least one comparison arm is incomplete.")
+    if results.get("suite") == "workflow":
+        report_workflow(results, arms, manual)
     if comparison and results["mode"] == "live":
         print("\n| Case | Arm | Grader passes | Unchanged tree | Mean commands | Mean direct CLI calls | Mean observed spawns / completed reports | Behavior score (0–2) |")
         print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |")

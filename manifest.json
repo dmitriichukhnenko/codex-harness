@@ -303,16 +303,16 @@
       "prompts/autonomous.md": "992b1fcf81873b7e42ccfd0f14659414a031a05dd33475e3e57a2aac7fdfd587",
       "prompts/compaction.md": "6833a6e787d4bf30be104cec298cc33cd9e82031150439ae527f50fbe35b5589",
       "prompts/developer.md": "17cf2c371e669fa468b27f0deb927b9248b32c8e08ba0827f1abe29bf977886d",
-      "prompts/fidelity.md": "164fdc137b7c3add2bdca9cab938ab8340dc0fe6eb6d9b71a5bea80ff4ffd819",
+      "prompts/fidelity.md": "de38b7b3c94611cadc3990d7d6ec588fa7d41a73f5ad58240f0191b2e7940d3f",
       "prompts/global-agents.md": "c242b24e626abeeac152e857c7cb1f934727147f37d41b11adc4a4494075f22e",
       "prompts/skills/harness-design/SKILL.md": "876d66f0e5db1d8cdb560f610260bb9231c63e6be57956c2fdaee1e1a88027bd",
       "prompts/skills/harness-diagnose/SKILL.md": "ce3933999b57d04c501f078bb0a0512062fc187f82a8530020bdf2afcdea71ba",
-      "prompts/skills/harness-fidelity-change/SKILL.md": "b472184d369e7b8e84a9e42d9da8ffaf65ce8da988d8a09f81aedff9e18537e6",
-      "prompts/skills/harness-fidelity-coordinate/SKILL.md": "7b1dae174e370f4ab725d2bcda50ca5fdb9302dc0fbcf9b26fa943315639e208",
-      "prompts/skills/harness-fidelity-deliver/SKILL.md": "dc636a210214f8e5aa24cc289617bb8ce918026ecced92613e15240de16efb66",
-      "prompts/skills/harness-fidelity-plan/SKILL.md": "1b9cab7e3e2a9dbc46727fe4728b5936d07551a2f2a081b30a9ffdcbede7dfd7",
-      "prompts/skills/harness-fidelity-resume/SKILL.md": "2126610a4c06f9caae7dd593a9635ee68e82de0d5ee5300117f383a3e9bef364",
-      "prompts/skills/harness-fidelity-review/SKILL.md": "1aace361c248e5c35bbb94079119eebaf32469b6d3e76a66a71fbf99dd08d697",
+      "prompts/skills/harness-fidelity-change/SKILL.md": "02494ddb3ae0b774db24f9fb5e8754cea9490618d6b1b7445dff91cdff2ee3cd",
+      "prompts/skills/harness-fidelity-coordinate/SKILL.md": "ca2762c5803dbb05ba45396a27909e694808ca016d6564eb9cc1bc68fbffe0bc",
+      "prompts/skills/harness-fidelity-deliver/SKILL.md": "7bbb9359a8a434ed142288b2c0799216d4ab352f569a1cf2536ae1cf64f9764e",
+      "prompts/skills/harness-fidelity-plan/SKILL.md": "cbb2b75fefb460c34878ce58d7295719e3c3a427973494bf7dcccce97c2b31c0",
+      "prompts/skills/harness-fidelity-resume/SKILL.md": "8ac144a1889d97ea7e72128c625c0ca8556c5f6df4ccf1fe713101a518b2281e",
+      "prompts/skills/harness-fidelity-review/SKILL.md": "0c2fb53c7ceaa99a110719826eb796fd97ff07f8de18f6358b8206d6ca6a867c",
       "prompts/skills/harness-review/SKILL.md": "0ab5c486929aca08487db2c27b363ed9cf434be8cbaa372eb58ce488f9c37bdf"
     },
     "revision": "4d6fb3d5cf75a108799b25c8d33dff1d578afdb7"
@@ -325,5 +325,5 @@
   },
   "name": "codex-harness",
   "schema": 1,
-  "version": "1.1.1"
+  "version": "1.2.0"
 }
