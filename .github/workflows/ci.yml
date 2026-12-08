@@ -1,11 +1,8 @@
-name: CI and release
+name: v1.2.1 release runner recovery
 
 on:
-  pull_request:
   push:
-    branches: ['**']
-    tags: ['v*']
-  workflow_dispatch:
+    branches: ['codex/v121-release-runner-recovery']
 
 permissions:
   contents: read
@@ -15,13 +12,28 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-latest]
-        python: ['3.11', '3.14']
+        include:
+          - os: windows-latest
+            python: '3.11'
+          - os: windows-latest
+            python: '3.14'
+          - os: ubuntu-latest
+            python: '3.11'
+          - os: ubuntu-latest
+            python: '3.14'
+          - os: macos-15-intel
+            python: '3.11'
+          - os: macos-15
+            python: '3.14'
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: refs/tags/v1.2.1
+      - name: Verify the exact v1.2.1 commit
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = e583151197ccee1bfdc613b35714d21dfc69028c
       - uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python }}
@@ -35,7 +47,7 @@ jobs:
         run: bash ./harness.sh build --profile minimal --dry-run
 
   release:
-    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    if: github.repository == 'dmitriichukhnenko/codex-harness' && github.ref == 'refs/heads/codex/v121-release-runner-recovery'
     needs: test
     runs-on: ubuntu-latest
     permissions:
@@ -44,12 +56,16 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
+          ref: refs/tags/v1.2.1
+      - name: Verify the exact v1.2.1 commit
+        shell: bash
+        run: test "$(git rev-parse HEAD)" = e583151197ccee1bfdc613b35714d21dfc69028c
       - uses: actions/setup-python@v6
         with:
           python-version: '3.14'
       - shell: bash
-        run: python scripts/package_release.py --tag "$GITHUB_REF_NAME"
+        run: python scripts/package_release.py --tag v1.2.1
       - shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/release/*.zip build/release/*.sha256 --verify-tag --generate-notes
+        run: gh release create v1.2.1 build/release/*.zip build/release/*.sha256 --verify-tag --generate-notes
