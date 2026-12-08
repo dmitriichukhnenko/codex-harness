@@ -14,6 +14,8 @@ For a small change with a known owner, read the owner and test, make the bounded
 
 ## Choose an independent verification signal
 
+Start with the check that reaches the changed decision through its normal caller. Reuse a test or receipt when it exercised that entry point on the current code. Add checks for a distinct contract or plausible failure and run any broader checks the project or user requires.
+
 - **CLI** Run the built or current command with the changed arguments. Inspect output and process status. For a new quiet mode, verify quiet success and that error output and exit statuses remain meaningful.
 - **Service** Use a disposable instance, wait for readiness, and exercise an appropriate request that reaches the changed branch. Inspect the response and expected state. For a change to an idempotency key, submit and retry the same operation and observe a single stored record. A generic successful health probe does not test it.
 - **UI** Use the actual interface when the tools are available. Exercise the normal path and an edge that could regress. Report a UI verification gap when only static checks were possible.

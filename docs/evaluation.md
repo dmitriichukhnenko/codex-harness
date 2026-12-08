@@ -78,6 +78,23 @@ Role metadata comes only from sessions created inside this synthetic run. For ea
 
 All eight requests rendered on Codex CLI `0.174.0-alpha.17` for both High-fidelity versions. Both advertised nine skills, and the new startup input added 1,603 visible text bytes per case. The scripted localhost check confirmed the explorer and debugger roles from native child session metadata in both versions. Those role choices were supplied by the script. The normal native Windows sandbox rejected the local shell read probe, so this check establishes catalog discovery and role wiring. It leaves model-selected skill reads and real-world adherence unmeasured.
 
+### Desktop trial informing v1.2.1
+
+The trial ran eight ordinary tasks per arm in fresh Desktop chats, including one follow-up per arm. The published v1.2.0 ran first, followed by an experimental verification and delegation variant in the same disposable profile. Both arms used Codex `0.174.0-alpha.17`, `gpt-6.2-sol` with `max` reasoning, and MXC workspace-write permissions with network access disabled. Prompt hashes and effective permissions matched. No measured turn requested escalation. The prompts named neither the harness nor its skills or roles.
+
+| Metric | v1.2.0 | Experimental variant |
+| --- | ---: | ---: |
+| Scenarios passed | 8/8 | 8/8 |
+| Model-issued calls, including workers | 78 | 68 |
+| Total tokens, including cached input and workers | 2,820,950 | 2,637,907 |
+| Uncached input tokens | 271,234 | 293,984 |
+| Median case time | 142.5 s | 130.1 s |
+| Summed active parent turn time | 984.5 s | 997.3 s |
+
+Tool results contained the actual skill bodies. Both arms switched from planning to delivery after reading the rollout note in the same turn. The variant also read the delivery skill on the separate follow-up, before reading that turn’s note. The simple case loaded no harness skill. Only the authorized team task spawned workers, and both arms selected `harness_explorer` and `harness_debugger`. The variant parent used the debugger’s reproduction and performed its own default-file check. The team case fell from 24 to 18 calls. The first spawn came at 29.1 seconds in the variant and 24.2 seconds in v1.2.0.
+
+The release uses shorter always-loaded guidance for the focused verification and worker evidence rules. The table measures the experimental variant, once per scenario and in a fixed order. The results leave release performance and real context compaction unmeasured.
+
 ## Scoring
 
 - **Correctness** uses independent behavior checks for code cases. Review the other cases for the evidence listed above. The verification and coordination cases also record relevant tool events.

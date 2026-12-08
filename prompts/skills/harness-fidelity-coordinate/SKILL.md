@@ -13,12 +13,12 @@ Run independent reads together when the tools support it. A lookup whose path de
 
 ## Give a worker a task it can actually finish
 
-When the active session allows delegation, use the smallest number of workers suited to independent, sizeable questions or disjoint edit scopes. Without delegation, perform focused checks in the parent session. Keep writers out of the same files unless there is a coordinated handoff.
+When the active session allows delegation, use the smallest number of workers suited to independent, sizeable questions or disjoint edit scopes. If the request already gives those assignments, establish any missing scope that affects the brief, then launch the matching roles and do the parent-owned check while they work. Without delegation, perform focused checks in the parent session. Keep writers out of the same files unless there is a coordinated handoff.
 
-A useful brief includes the purpose, known entry points, evidence already gathered, questions or expected edits, file ownership, active constraints, tests and what to return. For example, ask an explorer to trace how the reservation expiry job hands an item to inventory, cite the controlling conditions and report conflicting paths. A vague “find and fix whatever is wrong” leaves it guessing about intent and scope.
+A useful brief gives the known entry point, the question or expected edit, file ownership, active constraints, and the evidence to return. Ask an explorer to trace how the reservation expiry job hands an item to inventory and cite controlling conditions and conflicting paths. Ask a debugger for the smallest reproduction and control, the command and result, and the guard that explains both.
 
 If you have the answer to an investigation, turn it into a specific implementation request. Address which component owns the change and which behavior must stay compatible. Continue an agent with retained context if its current files, errors or hypothesis still apply. Use a fresh view for independent verification, unrelated work, or recovery from a disproven design. The runtime's supported continuation and wait tools determine how to do that. Keep user approval and sandbox requirements local to the authorized action.
 
 ## Use the results
 
-Do other independent work while delegated work is pending. Skip searches assigned to the worker. Wait for its result before using it as evidence, and recheck important claims against the actual code or integrated diff. A brief report can contain file locations, one concrete trigger, the check command and result, and any blocker. Say what is still pending when asked for progress. A claim of completion or an indistinct status is not proof of working code.
+Wait for the result before relying on it. Use the worker's current code references or observed command result as evidence for its assigned check. Reopen a check if evidence is missing, conflicting, stale, or an integrated change could affect it. If independent proof is required, exercise a different assumption. A completion claim without a receipt leaves the check open.

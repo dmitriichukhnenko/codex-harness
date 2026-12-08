@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.1 · 2026-12-09
+
+- Focus High-fidelity verification on the normal entry point, the failing input, and a nearby control. Reuse applicable evidence from current tests.
+- Give authorized workers bounded assignments and use their receipts to avoid repeating the same checks. Keep the parent check distinct.
+- Document the experimental Desktop comparison that informed these changes, including the timing and token trade-offs.
+
 ## 1.2.0 · 2026-12-08
 
 - Route High-fidelity tasks to skills and authorized custom roles using ordinary requests and newly observed needs. Restore relevant workflow guidance and incomplete checks when work resumes.

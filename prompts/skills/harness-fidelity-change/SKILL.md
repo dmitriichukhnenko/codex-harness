@@ -29,4 +29,4 @@ For an error path, name how it can be reached and what the caller expects. Keep 
 
 Search for direct callers, exports, generated or registry references, documented uses and old serialized names as relevant. A private shim with no use can be deleted together with its dead branch. An externally named command or older stored representation can still have users though no current test imports it. Preserve it until a supported migration is part of the task. Avoid dummy aliases, unused parameters and feature switches whose only purpose is avoiding deletion of proven private dead code.
 
-Run the failing input and an ordinary input through the real entry point after the fix. For a required migration, exercise both old and new representations.
+After the fix, exercise the failing input and an ordinary input through the real entry point or its integration test. Check another caller when it uses a separate acceptance rule or failure path. For a required migration, exercise both old and new representations.
