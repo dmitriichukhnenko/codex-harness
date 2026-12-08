@@ -4,8 +4,8 @@ The harness is an additive layer in Codex home. The installed files are self-con
 
 | Layer | Authored source | Installed representation |
 | --- | --- | --- |
-| Engineering workflow | `prompts/developer.md` | Root `developer_instructions` in `config.toml` |
-| Complex-task extension | `prompts/autonomous.md` | Additional text in the same root setting when selected |
+| Engineering workflow | `prompts/developer.md` | Root `developer_instructions` by default. When Autonomous guidance is selected, the workflow goes in global `AGENTS.md` and `developer_instructions` points to it. |
+| Complex-task extension | `prompts/autonomous.md` | Managed guidance in global `AGENTS.md` |
 | Personal conventions | `prompts/global-agents.md` | Managed section in global `AGENTS.md` |
 | Named agents | `prompts/agents/` | `agents/harness_*.toml` |
 | Optional workflows | `prompts/skills/` | `skills/harness-*/SKILL.md` |

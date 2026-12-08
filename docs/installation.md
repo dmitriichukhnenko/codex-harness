@@ -20,11 +20,11 @@ Omitting the profile keeps existing component choices on reinstallation or updat
 
 ### Components
 
-- `core` supplies the main global developer instructions.
-- `conventions` adds a managed block to the global `AGENTS.md`.
+- `core` supplies the main engineering workflow. When `autonomous` is also selected, global `AGENTS.md` carries the workflow and the developer setting points to it.
+- `conventions` adds personal coding conventions to the managed block in global `AGENTS.md`.
 - `agents` selects all five roles. Select individual roles with `agent-explorer`, `agent-architect`, `agent-implementer`, `agent-debugger`, and `agent-reviewer`.
 - `skills` selects all three skills. Select individual skills with `skill-design`, `skill-diagnose`, and `skill-review`.
-- `autonomous` adds planning and coordination guidance. The active session's authorization still governs delegation.
+- `autonomous` adds planning and coordination guidance to global `AGENTS.md`. The active session's authorization still governs delegation.
 - `compaction` selects the optional custom summary instructions.
 - `model-replacement` selects an explicit test of base instruction replacement. Use `--model-instructions prompts/experimental/base-instructions.md` or another reviewed Markdown file under `prompts/`. Codex reads its installed copy. Use `--disable model-replacement --disable compaction` to return to the native behavior for both.
 

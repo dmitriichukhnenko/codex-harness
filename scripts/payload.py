@@ -75,16 +75,19 @@ def build(profile, enabled=(), disabled=(), model_source=None, previous=None):
         raise HarnessError("Select at least one component. Use uninstall to remove the harness.")
 
     config = {}
-    developer = []
+    guidance = []
+    if "conventions" in selection:
+        guidance.append(text(PROMPTS / "global-agents.md"))
     if "core" in selection:
-        developer.append(text(PROMPTS / "developer.md"))
+        workflow = text(PROMPTS / "developer.md")
+        if "autonomous" in selection:
+            guidance.append(workflow)
+            workflow = text(PROMPTS / "global-workflow-reference.md")
+        config["developer_instructions"] = workflow.strip()
     if "autonomous" in selection:
-        developer.append(text(PROMPTS / "autonomous.md"))
-    if developer:
-        config["developer_instructions"] = "\n".join(developer).strip()
+        guidance.append(text(PROMPTS / "autonomous.md"))
     if "compaction" in selection:
         config["compact_prompt"] = text(PROMPTS / "compaction.md").strip()
-    guidance = text(PROMPTS / "global-agents.md") if "conventions" in selection else ""
     files = {}
     for name in sorted(selection & agents.keys()):
         path = agents[name]
@@ -120,7 +123,7 @@ def build(profile, enabled=(), disabled=(), model_source=None, previous=None):
         "components": sorted(selection),
         "model_source": model_source if "model-replacement" in selection else None,
         "config": config,
-        "guidance": guidance,
+        "guidance": "\n".join(guidance),
         "files": files,
     }
 

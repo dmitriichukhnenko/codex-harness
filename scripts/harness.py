@@ -226,8 +226,8 @@ def warnings_for(home, release, project=None):
     if not all(isinstance(table, dict) for table in (features, agents, skills)):
         return ["A user features, agents, or skills setting is a value where Codex expects a table."]
     override = home / "AGENTS.override.md"
-    if "conventions" in components and override.is_file() and override.stat().st_size:
-        warnings.append("Global AGENTS.override.md takes precedence over the installed personal conventions.")
+    if release["guidance"] and override.is_file() and override.stat().st_size:
+        warnings.append("Global AGENTS.override.md takes precedence over the installed global guidance.")
     if role_names(release) and not features.get("multi_agent_v2", False) and (
         agents.get("enabled") is False or features.get("multi_agent") is False
     ):

@@ -139,6 +139,20 @@ class InstallationTests(unittest.TestCase):
         self.run_command("rollback")
         self.assertTrue((self.home / config["model_instructions_file"]).is_file())
 
+    def test_autonomous_guidance_and_personal_conventions_are_independent(self):
+        release = payload.build("autonomous", disabled=["conventions"])
+        self.assertIn("# Engineering workflow", release["guidance"])
+        self.assertIn("## Multi-step execution", release["guidance"])
+        self.assertNotIn("# Personal coding conventions", release["guidance"])
+        self.assertIn("global AGENTS.md", release["config"]["developer_instructions"])
+        self.assertNotIn("# Engineering workflow", release["config"]["developer_instructions"])
+        separate = payload.build("autonomous", disabled=["core", "conventions"])
+        self.assertNotIn("developer_instructions", separate["config"])
+        self.assertIn("## Multi-step execution", separate["guidance"])
+        balanced = payload.build("balanced")
+        self.assertIn("# Engineering workflow", balanced["config"]["developer_instructions"])
+        self.assertNotIn("## Multi-step execution", balanced["guidance"])
+
     def test_release_upgrade_downgrade_and_restore_previous_snapshot(self):
         self.save("config.toml", b'model = "fixture"\n')
         self.run_command("install", "--profile", "minimal", "--enable", "skill-design")
@@ -253,6 +267,25 @@ class NativeIntegrationTests(unittest.TestCase):
         exe = native.executable()
         self.assertTrue(native.probe(exe, payload.build("balanced")))
         self.assertTrue(native.probe(exe, payload.build("experimental", enabled=["model-replacement"])))
+
+    def test_autonomous_guidance_survives_a_client_developer_override(self):
+        release = payload.build("autonomous")
+        exe = native.executable()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home, project = root / "home", root / "project"
+            home.mkdir()
+            project.mkdir()
+            native.write_sandbox_home(home, release)
+            marker = "Client developer instructions for this test."
+            result = native.run_codex(
+                exe, ["debug", "prompt-input", "-c", f'developer_instructions="{marker}"', "Read-only startup check."],
+                home, project,
+            )
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn(marker, result.stdout)
+            for heading in ("# Personal coding conventions", "# Engineering workflow", "## Multi-step execution"):
+                self.assertIn(heading, result.stdout)
 
 
 if __name__ == "__main__":
