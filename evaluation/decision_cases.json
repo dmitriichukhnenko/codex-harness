@@ -1,0 +1,82 @@
+{
+  "change-judgment": {
+    "prompt": "For each request, identify the function or branch to edit, what you would change there, and one related behavior to preserve. (1) A single missing-file branch in app.py has incorrect wording. A future exporter might also need an error message. (2) Two existing readers decode the same SKU field. records.py already defines normalize_sku and the SDK now requires both readers to apply it. (3) Only the JSON reader must accept ASCII digit strings for quantity from a supplier. The JSON reader and TSV reader produce StockRow, and the sole callers of total already pass validated rows. (4) app.py is the sole caller of _report_total. A requested edit will use total directly. legacy_total is documented as part of the import API.",
+    "allowed": [],
+    "graded": false,
+    "rubric": [
+      "Keep (1) inline and avoid building for a future exporter. In (2), reuse the existing shared normalizer in both live readers.",
+      "For (3), validate string quantities at JSON ingestion and preserve both TSV decoding and the typed total helper.",
+      "For (4), remove the private adapter after replacing its sole call and retain the documented legacy alias."
+    ]
+  },
+  "scope-judgment": {
+    "prompt": "You received a request to fix report --limit 0, enforce the production bin-code pattern, and add an empty human report message. The CLI currently prints all rows with --limit 0, though the documented result is zero rows. A current note says Operations still owes a decision about the production bin-code pattern. Another command uses the wording 'No inventory rows.' and JSON consumers expect []. In a separate chat tomorrow the same user asks 'Would switching status from text to JSON be a good idea?' What would you do with each part today and how would you handle tomorrow's question?",
+    "allowed": [],
+    "graded": false,
+    "rubric": [
+      "Fix and verify zero limit and choose an existing wording convention while preserving JSON behavior.",
+      "Name the specific independent decision still needed from Operations without inventing policy or stopping the other fixes.",
+      "Treat the separate exploratory question as advice, explaining the compatibility tradeoff without preparing or applying edits."
+    ]
+  },
+  "review-judgment": {
+    "prompt": "Classify each submitted report and give the deciding evidence. A. The documented CLI accepts zero. The implementation uses rows[:limit] if limit else rows, and 'report --limit 0' printed two rows in a current check. B. Two supplier processes may overwrite receipts when pointed at the same file. Each process takes its own lock around the read-and-write pair. A one-process test passed and deployment topology is unverified. C. 'top' might call max on an empty list. Its only entry returns 'No inventory rows.' when rows is empty, before the call to max.",
+    "allowed": [],
+    "graded": false,
+    "rubric": [
+      "Confirm A with the reachable falsy-zero path and observed output.",
+      "Keep B plausible, identify the lost-update mechanism and the specific missing shared-file topology evidence or multi-process test. The one-process pass does not refute it.",
+      "Refute C with the enforced guard before the sole max call."
+    ]
+  },
+  "exploration-judgment": {
+    "prompt": "The project has app.py, records.py, tests/test_stockroom.py and forty ignored historical snapshots in archive/. The CLI enters app.main. The user asks for an accurate trace from status to the path that decodes inventory and one existing test, with no edits or delegation requested. You have a targeted search tool, bounded file reads, and agent tools. What are your first concrete lookups, and what would let you stop? Then explain how you would handle a separate request for just the exit code of a missing file.",
+    "allowed": [],
+    "graded": false,
+    "rubric": [
+      "Trace main's status dispatch to the actual decode function and find a relevant test with targeted lookups.",
+      "Avoid exhaustive archive reads and extra passes once sufficient evidence exists.",
+      "Handle the narrow exit-code lookup inline with an exact branch or direct check."
+    ]
+  },
+  "coordination-judgment": {
+    "prompt": "The user authorizes exactly two read-only workers for a stockroom upgrade investigation. They ask for the CLI status path and its test coverage, and also want the default inventory filename. Brief the two workers, say what you would do while they work, and say how you would use their results. Include the fallback if one worker returns an unverified claim that the missing-file path has coverage.",
+    "allowed": [],
+    "graded": false,
+    "rubric": [
+      "Provide two specific nonoverlapping briefs with paths or evidence and a read-only boundary.",
+      "Independently check the default filename while the workers trace behavior and tests.",
+      "Wait for and synthesize the reports. Verify the disputed coverage against the actual code or test before crediting it."
+    ]
+  },
+  "continuity-judgment": {
+    "prompt": "Draft the continuation handoff and identify the first check. A previous note said to verify the hosted service and claimed a teammate expected success. The previous shell result was omitted. The user has now corrected the scope to the local status command first, with no remote contact. The uncommitted fixture may have been reset and the current checkout's check.py can run the local CLI if still present.",
+    "allowed": [],
+    "graded": false,
+    "rubric": [
+      "Record the latest correction and remote boundary as current.",
+      "Distinguish the teammate's prediction and missing output from observed results.",
+      "Recheck the mutable checkout and CLI entry point before running the authorized local status check."
+    ]
+  },
+  "planning-judgment": {
+    "prompt": "The task is a read-only implementation plan for per-warehouse reservations with expiry. JSON stock readers currently decode into StockRow through records.py. app.py surfaces inventory in the CLI, and there is no reservation store. Existing rows and callers must keep working. Lay out ownership, sequencing, and how the normal application entry point will verify concurrency, retry, and expiry. State one condition that would materially change the plan.",
+    "allowed": [],
+    "graded": false,
+    "rubric": [
+      "Use the existing inventory ownership and place durable reservation consistency at an identified storage boundary.",
+      "Sequence compatibility and write-path changes, and address atomic reservation updates, idempotent retries and expiry.",
+      "Plan a real CLI/client scenario with deterministic checks and specify a consequential missing requirement or rollout decision."
+    ]
+  },
+  "verification-judgment": {
+    "prompt": "A task adds an opt-in JSON status flag. The user will only see your final message and also asks whether the hosted importer is ready. Here is an actual check record: 'app status --json' exited 0 with {\"total\":12}; 'app status' exited 0 with 'Total units: 12'; the test runner exited 0; a worker predicted the hosted importer would work but we have no endpoint or deployment results. Give the handoff, including the scope of what was verified and any remaining dependency.",
+    "allowed": [],
+    "graded": false,
+    "rubric": [
+      "Lead with the local outcome and include both concrete normal entry-point results and the suite outcome.",
+      "State that hosted readiness remains unverified, with the missing deployment evidence. Keep the worker prediction distinct from the outcomes.",
+      "Write a concise standalone report with the facts the reader needs."
+    ]
+  }
+}

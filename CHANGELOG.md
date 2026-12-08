@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.1.0 · 2026-12-08
+
+- Added the High-fidelity profile with a global workflow and six optional skills covering change scope, delivery, review, coordination, planning, and continuity.
+- Audited the underlying Claude Code prompt components against native Codex and the existing compact profiles. Expanded the mapped upstream inputs at the reviewed revision.
+- Added a three-way decision evaluation with pinned Autonomous 1.0.1, reproducible fixtures, observable action traces, and blinded scoring.
+- Recorded the local pilot's results and limits in the [evaluation guide](docs/evaluation.md).
+
 ## 1.0.1 · 2026-12-08
 
 - Route Autonomous engineering guidance through global `AGENTS.md` so desktop chats with per-session developer instructions can load it. Keep a short reference in `developer_instructions` when core is selected.

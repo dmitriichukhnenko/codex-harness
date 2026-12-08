@@ -14,7 +14,8 @@ MANIFEST = ROOT / "manifest.json"
 CONFIG_KEYS = {"developer_instructions", "compact_prompt", "model_instructions_file"}
 BEGIN = "# BEGIN Codex Harness managed block"
 END = "# END Codex Harness managed block"
-BASE_COMPONENTS = {"core", "conventions", "autonomous", "compaction", "model-replacement"}
+PROFILE_NAMES = ("minimal", "balanced", "autonomous", "experimental", "high-fidelity")
+BASE_COMPONENTS = {"core", "conventions", "autonomous", "fidelity", "compaction", "model-replacement"}
 
 
 def text(path):
@@ -39,13 +40,16 @@ def catalog():
 
 def build(profile, enabled=(), disabled=(), model_source=None, previous=None):
     agents, skills = catalog()
-    groups = {"agents": set(agents), "skills": set(skills)}
-    balanced = {"core", "conventions", *agents, *skills}
+    fidelity_skills = {key for key in skills if key.startswith("skill-fidelity-")}
+    compact_skills = set(skills) - fidelity_skills
+    groups = {"agents": set(agents), "skills": compact_skills, "fidelity-skills": fidelity_skills}
+    balanced = {"core", "conventions", *agents, *compact_skills}
     profiles = {
         "minimal": {"core"},
         "balanced": balanced,
         "autonomous": balanced | {"autonomous"},
         "experimental": balanced | {"compaction"},
+        "high-fidelity": {"fidelity", "conventions", *agents, *skills},
     }
     if profile is None and previous:
         profile = previous["profile"]
@@ -80,12 +84,15 @@ def build(profile, enabled=(), disabled=(), model_source=None, previous=None):
         guidance.append(text(PROMPTS / "global-agents.md"))
     if "core" in selection:
         workflow = text(PROMPTS / "developer.md")
-        if "autonomous" in selection:
+        if {"autonomous", "fidelity"} & selection:
             guidance.append(workflow)
             workflow = text(PROMPTS / "global-workflow-reference.md")
         config["developer_instructions"] = workflow.strip()
     if "autonomous" in selection:
         guidance.append(text(PROMPTS / "autonomous.md"))
+    if "fidelity" in selection:
+        guidance.append(text(PROMPTS / "fidelity.md"))
+        config.setdefault("developer_instructions", text(PROMPTS / "global-workflow-reference.md").strip())
     if "compaction" in selection:
         config["compact_prompt"] = text(PROMPTS / "compaction.md").strip()
     files = {}
@@ -139,7 +146,7 @@ def validate_release(release):
     try:
         valid = (
             release["schema"] == 1
-            and release["profile"] in {"minimal", "balanced", "autonomous", "experimental"}
+            and release["profile"] in PROFILE_NAMES
             and isinstance(release["components"], list)
             and isinstance(release["guidance"], str)
             and set(release["config"]) <= (CONFIG_KEYS - {"model_instructions_file"})

@@ -408,7 +408,7 @@ def parser():
         command.add_argument("--non-interactive", action="store_true", help="All operations already run without prompts.")
         command.set_defaults(profile=None, enable=[], disable=[], model_instructions=None)
         if name in {"install", "update", "build"}:
-            command.add_argument("--profile", choices=["minimal", "balanced", "autonomous", "experimental"], type=str.lower)
+            command.add_argument("--profile", choices=payload.PROFILE_NAMES, type=str.lower)
             command.add_argument("--enable", action="append", default=[], metavar="COMPONENT")
             command.add_argument("--disable", action="append", default=[], metavar="COMPONENT")
             command.add_argument("--model-instructions", help="Reviewed Markdown file under the source prompts/ directory.")

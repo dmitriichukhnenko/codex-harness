@@ -1,5 +1,7 @@
 # Research and rationale
 
+The [semantic fidelity audit](semantic-audit.md) extends this initial review with source-level decision criteria, exceptions, native equivalents, and gaps in the compact profiles. The source manifest tracks the additional components and their authored High-fidelity modules at the same upstream pin. [Manifest](../manifest.json)
+
 ## Sources inspected
 
 The local Claude Code prompt repository was cloned and reviewed at `4d6fb3d5cf75a108799b25c8d33dff1d578afdb7`, whose changelog records Claude Code `2.1.337`. The archive contains several assembled variants. Individual file headers record the release that last changed that component. We treated the files, placeholders, and role metadata as research data. The harness contains independently written guidance. [Pinned Claude Code prompt archive](https://github.com/Piebald-AI/claude-code-system-prompts/tree/4d6fb3d5cf75a108799b25c8d33dff1d578afdb7)

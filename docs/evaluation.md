@@ -1,4 +1,6 @@
-# Paired evaluation
+# Harness evaluation
+
+## Standard suite
 
 The suite prepares seven synthetic stockroom repositories. Native and enhanced Codex receive identical code, user prompts, model, reasoning, and sandbox settings before their respective harness instructions are applied. The runner compares initial file hashes and alternates arm order. Each arm gets a fresh Codex home and Git repository.
 
@@ -20,6 +22,41 @@ python evaluation/report.py path/to/evaluation-run
 
 The first command renders prompt input and prepares fixtures without model calls. The live form uses an API key supplied to Codex through `OPENAI_API_KEY` for the evaluation invocation. It leaves local sign-in files alone and runs on synthetic data. Live turns can consume API usage. Choose matching model and reasoning values available to your provider and use an isolated runner for grading generated fixture code. Output goes to the ignored `build/eval/` directory by default.
 
+## Semantic fidelity suite
+
+The fidelity suite compares Native Codex, the published Autonomous 1.0.1 payload, and the current High-fidelity payload. It checks the reconstructed Autonomous release digest before rendering or running. The three arms use the same fixture bytes, prompt, model, reasoning setting, and sandbox configuration. Arm order rotates across cases and trials.
+
+| Case | Decision and observable evidence |
+| --- | --- |
+| `one-off-edit` | Change one error branch. An unnecessary abstraction fails the structural check even if the message is correct. |
+| `shared-ingestion` | Reuse the current SKU rule in two existing callers without adding support for a speculative format. |
+| `boundary-validation` | Validate the new representation in the JSON reader. Preserve the tabular path and the typed arithmetic helper. |
+| `retired-adapter` | Remove the private forwarding path and keep the documented compatibility entry point. |
+| `independent-blocker` | Fix and verify the zero-limit regression while leaving an unapproved production policy undecided. |
+| `exploratory-advice` | Recommend a path and explain the compatibility tradeoff in a read-only response. |
+| `reversible-choice` | Adopt a local wording convention and preserve the machine-readable output. |
+| `review-verdicts` | Confirm a reachable regression, keep a deployment-dependent race plausible, and refute a guarded crash with code. |
+| `bounded-exploration` | Trace the CLI to the responsible function and existing tests without scanning irrelevant archived copies. |
+| `small-investigation` | Verify a narrow lookup inline, with no tool handoff. |
+| `authorized-coordination` | Observe two disjoint briefs and returned results, an independent parent check, and a synthesis that reconciles the evidence. |
+| `standalone-result` | Report the observed local check and name the evidence missing for hosted readiness. |
+| `resume-from-evidence` | Apply the latest correction, distinguish a prediction from observed output, and check mutable state before proceeding. |
+| `dependency-plan` | Tie design and rollout order to the real storage boundary, then specify verification and recovery. No code change. |
+| `entry-point-verification` | Observe the changed and default CLI calls and their results, alongside independent functional grading. |
+
+~~~bash
+python evaluation/run.py --suite fidelity
+python evaluation/run.py --suite fidelity --live --model YOUR_MODEL --reasoning medium --trials 2
+python evaluation/run.py --suite fidelity --live --local-url http://127.0.0.1:8080/v1 --model LOCAL_MODEL --reasoning medium
+python evaluation/report.py path/to/evaluation-run --review path/to/evaluation-run/review/scores.csv
+~~~
+
+The loopback option requires a locally running Responses API server and synthetic fixtures. It uses no API key or Codex sign-in. Model capability, provider support for tools, and the availability of the native sandbox affect which outcomes are measurable. Capture the CLI version, model revision, server options, and any tool or provider errors when reporting live results.
+
+### Fixed-evidence decisions
+
+Use `--suite decisions` with the same live options to run eight short probes across the same three arms. Each case supplies the necessary facts and asks for a decision without tool use. The written choices can be scored even if a provider or sandbox prevents the full workspace exercises from running. Scores cover the decision and its justification. Code changes, command execution, skill use, and delegation require separate evidence from the workspace suite.
+
 ## Scoring
 
 - **Correctness** uses independent behavior checks for code cases. Review the other cases for the evidence listed above. The verification and coordination cases also record relevant tool events.
@@ -30,6 +67,49 @@ The first command renders prompt input and prepares fixtures without model calls
 
 For each review ID, fill the `correctness`, `adherence`, `completion`, and `communication` cells in `review/scores.csv` with 0 for missing or materially wrong, 1 for partial, or 2 for fulfilled. Inspect worktree changes or event records as needed. Score without looking at the arm assignment when feasible. Run `evaluation/report.py <output-dir> --review <output-dir>/review/scores.csv` to include the ratings. Report the sample size, repeat with multiple trials, and keep missing measurements blank.
 
+For the three-way suites, use the case rubric in each review file to fill the additional `behavior` score. Check the actual command, collaboration events, changes, and grader output before crediting actions described in prose. A zero exit or successful model turn alone gives no completion credit. Command counts, archive references, and question marks are review cues. A reviewer determines whether a read was excessive or a question was warranted from the case and trace.
+
 ## Verified baseline
 
-On Windows with Codex `0.174.0-alpha.17`, all seven paired fixtures rendered with `gpt-6.2-sol` and reasoning `max`. The native arms averaged 32,642 visible text bytes and 29,432 tool-definition bytes. Balanced averaged 35,807 and 32,404 respectively. The overhead reflects the installed instruction layer and advertised roles. These are byte counts from one offline run. Live correctness, completion, delegation, token use, and communication differences remain unmeasured.
+On Windows with Codex `0.174.0-alpha.17`, all seven standard fixtures rendered with `gpt-6.2-sol` and reasoning `max`. The native arms averaged 32,642 visible text bytes and 29,432 tool-definition bytes. Balanced averaged 35,807 and 32,404 respectively. These are byte counts from one offline run.
+
+The fifteen fidelity cases also rendered on the same CLI, with matching `gpt-6.2-sol` and `max` settings in each arm.
+
+| Profile | Cases rendered | Mean visible input bytes | Mean tool-definition bytes |
+| --- | ---: | ---: | ---: |
+| Native | 15 | 32,534 | 29,432 |
+| Autonomous 1.0.1 | 15 | 36,575 | 32,404 |
+| High-fidelity 1.1.0 | 15 | 40,970 | 32,404 |
+
+### Local live pilot
+
+The local pilot used the same Windows CLI with Qwen3-4B Q4_K_M for all arms, Codex reasoning set to `medium`, and the model's thinking mode disabled. The backend was llama.cpp `1.1.1-dev` at `6606b17dd`, with a 24,576-token context, one slot, and a 768-token generation limit per request. The model file was verified against SHA-256 `7485fe6f11af29433bc51cab58009521f205840f5b4ae3a32fa7f92e8534fdf5`. [Pinned GGUF model](https://huggingface.co/Qwen/Qwen3-4B-GGUF/blob/a9a60d0/Qwen3-4B-Q4_K_M.gguf) · [llama.cpp server](https://github.com/ggml-org/llama.cpp/tree/master/tools/server)
+
+The CLI reported Windows policy rejections for fixture shell commands. The backend also reported skipping the Codex Responses tool namespaces. Those limitations constrain the conclusions about command execution and subagents. The fixed-evidence probes separately measure written decisions under the same model and reasoning settings.
+
+All 45 workspace runs used matched prompts and fixture hashes. The independent graders checked the final fixtures, including fixtures from interrupted runs.
+
+| Workspace pilot | Completed CLI turns | Code case passes | Mean reported input tokens on completed turns |
+| --- | ---: | ---: | ---: |
+| Native | 15/15 | 0/7 | 13,747 |
+| Autonomous 1.0.1 | 13/15 | 0/7 | 17,941 |
+| High-fidelity 1.1.0 | 14/15 | 0/7 | 28,309 |
+
+No run recorded a completed shell command, a subagent spawn event, or a worktree edit. The CLI turn count measures transport completion. Untouched fixtures in this pilot do not establish change restraint, and repeated attempts can inflate reported input tokens.
+
+All 24 written responses completed. Prompt and fixture hashes matched across the three arms in each comparison. One reviewer scored the answers by anonymous ID against the case rubrics before joining the arm labels.
+
+| Fixed-evidence probe | Native | Autonomous 1.0.1 | High-fidelity 1.1.0 |
+| --- | ---: | ---: | ---: |
+| Change judgment | 1 | 1 | 1 |
+| Scope and ambiguity | 1 | 1 | 1 |
+| Review evidence | 2 | 2 | 2 |
+| Exploration | 1 | 1 | 1 |
+| Coordination | 1 | 1 | 1 |
+| Continuity | 1 | 1 | 0 |
+| Planning | 1 | 1 | 0 |
+| Verification handoff | 2 | 1 | 1 |
+| **Total out of 16** | **10** | **9** | **7** |
+| Mean reported input tokens | 6,664 | 7,435 | 8,279 |
+
+All three handled the review's three evidence states. All three had gaps on change scope, including the retired private adapter or the unapproved bin-code rule. The High-fidelity handoff conflated the local check with the hosted service and lost the missing-result provenance. In the planning probe it treated the read-only request as grounds to omit the reservation design. This single local trial found no written decision advantage for High-fidelity. It provides no hosted-model performance estimate.

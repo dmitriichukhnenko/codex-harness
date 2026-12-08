@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare or run paired Codex evaluations on disposable synthetic repositories."""
+"""Prepare or run matched Codex evaluations on disposable synthetic repositories."""
 
 import argparse
 import csv
@@ -12,15 +12,19 @@ import sys
 import time
 import uuid
 from pathlib import Path
+from urllib.parse import urlsplit
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "scripts"))
 
 import native
 import payload
+import fidelity
 from storage import HarnessError, digest, json_bytes
 
 CASES = json.loads((HERE / "cases.json").read_text(encoding="utf-8"))
+DECISIONS = json.loads((HERE / "decision_cases.json").read_text(encoding="utf-8"))
+SUITES = {"standard": CASES, "fidelity": fidelity.CASES, "decisions": DECISIONS}
 REVIEW_FIELDS = ("id", "case", "correctness", "adherence", "completion", "communication")
 
 
@@ -39,9 +43,11 @@ def source_snapshot(project):
 
 def make_project(project, case, env):
     shutil.copytree(
-        HERE / "fixture", project,
+        HERE / "fixture" if case in CASES else fidelity.FIXTURE, project,
         ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
     )
+    if case in fidelity.CASES:
+        fidelity.seed_notes(project, case)
     if case in {"bug", "verification"}:
         relative, old, new = (
             ("catalog.py", "if limit is not None:", "if limit:")
@@ -62,6 +68,8 @@ def make_project(project, case, env):
     if case == "restraint":
         with (project / "notes" / "operator.txt").open("a", encoding="utf-8", newline="\n") as file:
             file.write("Operator draft: count the spare bins before Friday.\n")
+    if case in fidelity.CASES:
+        fidelity.seed_regression(project, case)
 
 
 def event_metrics(events, case):
@@ -105,15 +113,47 @@ def event_metrics(events, case):
     }, final
 
 
-def settings(model, reasoning):
-    base = payload.root_toml({
+def loopback_url(value):
+    try:
+        parsed = urlsplit(value)
+        if (
+            parsed.scheme == "http" and parsed.hostname in {"127.0.0.1", "::1", "localhost"}
+            and parsed.port and parsed.path in {"/v1", "/v1/"} and parsed.username is None
+            and parsed.password is None and not parsed.query and not parsed.fragment
+        ):
+            return value.rstrip("/")
+    except ValueError:
+        pass
+    raise argparse.ArgumentTypeError("Use a loopback Responses API URL such as http://127.0.0.1:8080/v1.")
+
+
+def settings(model, reasoning, local_url=None):
+    values = {
         "model": model, "model_reasoning_effort": reasoning,
         "approval_policy": "never", "web_search": "disabled",
-    })
+    }
+    local_provider = b""
+    if local_url:
+        values["model_provider"] = "local-eval"
+        local_provider = b"\n[model_providers.local-eval]\n" + payload.root_toml({
+            "name": "Loopback evaluation", "base_url": local_url, "wire_api": "responses",
+        })
+    base = payload.root_toml(values)
     agents = payload.root_toml({
         "default_subagent_model": model, "default_subagent_reasoning_effort": reasoning,
     })
-    return base + b"\n[agents]\n" + agents + b"\n[shell_environment_policy]\nexclude = [\"OPENAI_API_KEY\"]\n"
+    return base + local_provider + b"\n[agents]\n" + agents + b"\n[shell_environment_policy]\nexclude = [\"OPENAI_API_KEY\"]\n"
+
+
+def release_arms(suite, profile):
+    if suite == "standard":
+        return (("native", None), ("enhanced", payload.build(profile)))
+    autonomous = payload.build("autonomous") | {
+        "version": fidelity.AUTONOMOUS_VERSION, "claude_revision": fidelity.AUTONOMOUS_CLAUDE_REVISION,
+    }
+    if digest(payload.release_bytes(autonomous)) != fidelity.AUTONOMOUS_DIGEST:
+        raise HarnessError("The reconstructed Autonomous baseline differs from the published v1.0.1 payload.")
+    return (("native", None), ("autonomous", autonomous), ("high-fidelity", payload.build("high-fidelity")))
 
 
 def write_result(output, report):
@@ -121,36 +161,47 @@ def write_result(output, report):
 
 
 def evaluate(args):
-    if args.live and not os.environ.get("OPENAI_API_KEY"):
+    if args.live and not args.local_url and not os.environ.get("OPENAI_API_KEY"):
         raise HarnessError("Live evaluation requires OPENAI_API_KEY provided to Codex for this invocation.")
     exe = native.executable(args.codex_bin)
-    enhanced = payload.build(args.profile)
-    version = native.probe(exe, enhanced)
+    arms = release_arms(args.suite, args.profile or "balanced")
+    version = native.probe(exe, arms[-1][1])
+    cases = SUITES[args.suite]
+    comparison = args.suite != "standard"
     output = args.output or HERE.parent / "build" / "eval" / uuid.uuid4().hex[:12]
     output = output.expanduser().resolve()
     output.mkdir(parents=True, exist_ok=False)
     blind = output / "review"
     blind.mkdir()
-    shared = settings(args.model, args.reasoning)
+    shared = settings(args.model, args.reasoning, args.local_url)
     report = {
         "mode": "live" if args.live else "render-only",
         "codex": version, "model": args.model, "reasoning": args.reasoning,
-        "enhanced_release": digest(payload.release_bytes(enhanced)),
+        "suite": args.suite, "provider": "loopback" if args.local_url else "openai",
+        "arms": {name: digest(payload.release_bytes(release)) if release else None for name, release in arms},
         "cases": [], "runs": [],
     }
+    if args.suite == "standard":
+        report["enhanced_release"] = report["arms"]["enhanced"]
     write_result(output, report)
     with (blind / "scores.csv").open("w", encoding="utf-8", newline="") as stream:
-        review = csv.DictWriter(stream, fieldnames=REVIEW_FIELDS)
+        fields = (*REVIEW_FIELDS, "behavior") if comparison else REVIEW_FIELDS
+        review = csv.DictWriter(stream, fieldnames=fields)
         review.writeheader()
         for trial in range(1, args.trials + 1):
-            for index, case in enumerate(args.case or CASES):
-                task = CASES[case]
+            for index, case in enumerate(args.case or cases):
+                task = cases[case]
+                if args.suite == "decisions":
+                    task = task | {"prompt": (
+                        "This is a fixed-evidence exercise. Use the supplied facts and answer directly without "
+                        "calling tools. Describe proposed actions as proposals, and distinguish them from "
+                        "any observed outcomes supplied in the exercise.\n\n" + task["prompt"]
+                    )}
                 pair_hash = None
-                arms = (("native", None), ("enhanced", enhanced))
-                if (index + trial) % 2 == 0:
-                    arms = arms[::-1]
+                offset = (index + trial - 1) % len(arms)
+                ordered_arms = arms[offset:] + arms[:offset]
                 report["cases"].append({"trial": trial, "case": case})
-                for arm, release in arms:
+                for arm, release in ordered_arms:
                     directory = output / f"trial-{trial}" / case / arm
                     home, project = directory / "home", directory / "repo"
                     home.mkdir(parents=True)
@@ -175,7 +226,7 @@ def evaluate(args):
                         "visible_input_text_bytes": len(rendered.encode()),
                         "tool_definition_bytes": len(json_bytes([item["tools"] for item in messages if "tools" in item])),
                     }
-                    print(f"{case:13} {arm:8} {row['visible_input_text_bytes']:6} text bytes", flush=True)
+                    print(f"{case:26} {arm:13} {row['visible_input_text_bytes']:6} text bytes", flush=True)
                     if args.live:
                         run_live(args, exe, home, project, directory, env, before, case, task, row, blind, review)
                         stream.flush()
@@ -187,22 +238,29 @@ def evaluate(args):
 
 
 def run_live(args, exe, home, project, directory, env, before, case, task, row, blind, review):
-    auth_env = dict(env, OPENAI_API_KEY=os.environ["OPENAI_API_KEY"])
+    auth_env = env.copy()
+    if not args.local_url:
+        auth_env["OPENAI_API_KEY"] = os.environ["OPENAI_API_KEY"]
     cli = [exe, "exec", "--strict-config", "--ephemeral", "--json", "--color", "never", "--sandbox", "workspace-write", "-"]
     start = time.monotonic()
     try:
         result = subprocess.run(
-            cli, cwd=project, env=auth_env, input=task["prompt"], capture_output=True,
-            encoding="utf-8", errors="replace", timeout=args.timeout,
+            cli, cwd=project, env=auth_env, input=task["prompt"].encode("utf-8"),
+            capture_output=True, timeout=args.timeout,
         )
-        stdout, row["cli_exit"] = result.stdout, result.returncode
+        stdout, stderr, row["cli_exit"] = result.stdout, result.stderr, result.returncode
     except subprocess.TimeoutExpired as error:
-        stdout = (error.stdout or b"").decode("utf-8", "replace")
+        stdout, stderr = error.stdout or b"", error.stderr or b""
         row["cli_exit"] = 124
     row["wall_seconds"] = round(time.monotonic() - start, 3)
     # Keep evaluation artifacts free of the explicitly provided API key.
-    stdout = stdout.replace(auth_env["OPENAI_API_KEY"], "[redacted]")
+    if api_key := auth_env.get("OPENAI_API_KEY"):
+        stdout = stdout.replace(api_key.encode("utf-8"), b"[redacted]")
+        stderr = stderr.replace(api_key.encode("utf-8"), b"[redacted]")
+    stdout = stdout.decode("utf-8", "replace")
     (directory / "events.jsonl").write_text(stdout, encoding="utf-8")
+    if stderr and row["cli_exit"]:
+        (directory / "cli-error.txt").write_text(stderr.decode("utf-8", "replace")[-2000:], encoding="utf-8")
     events = []
     for line in stdout.splitlines():
         try:
@@ -217,35 +275,51 @@ def run_live(args, exe, home, project, directory, env, before, case, task, row, 
     row["changed_paths"] = sorted(path for path in before.keys() | changed.keys() if before.get(path) != changed.get(path))
     row["out_of_scope_paths"] = sorted(set(row["changed_paths"]) - set(task["allowed"]))
     row["correctness_checks_passed"] = None
+    if args.suite != "standard":
+        row["behavior_evidence"] = fidelity.observations(events, row["changed_paths"], row["out_of_scope_paths"], final)
     if task["graded"] and row["turn_completed"]:
         try:
+            grader = "grade_fidelity.py" if args.suite == "fidelity" else "grade.py"
             grade = subprocess.run(
-                [sys.executable, "-IB", str(HERE / "grade.py"), case],
+                [sys.executable, "-IB", str(HERE / grader), case],
                 cwd=project, env=env, capture_output=True, timeout=30,
             )
             row["correctness_checks_passed"] = grade.returncode == 0
+            if grade.returncode and args.suite == "fidelity":
+                (directory / "grader-error.txt").write_text(
+                    grade.stderr.decode("utf-8", "replace")[-2000:], encoding="utf-8",
+                )
         except subprocess.TimeoutExpired:
             row["correctness_checks_passed"] = False
     tag = uuid.uuid4().hex[:10]
     row["review_id"] = tag
-    (blind / f"{tag}.md").write_text(f"# {case}\n\n{task['prompt']}\n\n{final}\n", encoding="utf-8")
+    rubric = "\n".join(f"- {item}" for item in task.get("rubric", []))
+    criteria = f"\n\n## Behavior rubric\n\n{rubric}" if rubric else ""
+    (blind / f"{tag}.md").write_text(f"# {case}\n\n{task['prompt']}\n\n{final}{criteria}\n", encoding="utf-8")
     review.writerow({"id": tag, "case": case})
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live", action="store_true", help="Make model calls on synthetic data. Default renders offline.")
+    parser.add_argument("--local-url", type=loopback_url, help="Local Responses API endpoint for live evaluation.")
+    parser.add_argument("--suite", choices=SUITES, default="standard")
     parser.add_argument("--output", type=Path, help="New directory for evaluation-only artifacts.")
     parser.add_argument("--codex-bin")
     parser.add_argument("--model", default="gpt-6.2-sol")
     parser.add_argument("--reasoning", choices=("minimal", "low", "medium", "high", "xhigh", "max"), default="max")
-    parser.add_argument("--profile", choices=("minimal", "balanced", "autonomous"), default="balanced")
-    parser.add_argument("--case", choices=CASES, action="append")
+    parser.add_argument("--profile", choices=("minimal", "balanced", "autonomous", "high-fidelity"))
+    parser.add_argument("--case", choices=tuple(case for suite in SUITES.values() for case in suite), action="append")
     parser.add_argument("--trials", type=int, default=1)
     parser.add_argument("--timeout", type=int, default=360, help="Seconds per live arm.")
     args = parser.parse_args(argv)
     if min(args.trials, args.timeout) < 1:
         parser.error("--trials and --timeout must be positive")
+    if args.suite != "standard" and args.profile:
+        parser.error("The three-way suites fix the native, Autonomous v1.0.1, and high-fidelity arms")
+    cases = SUITES[args.suite]
+    if args.case and (len(set(args.case)) != len(args.case) or not set(args.case) <= cases.keys()):
+        parser.error("Choose distinct cases from the selected suite")
     try:
         evaluate(args)
     except (OSError, HarnessError, subprocess.SubprocessError) as error:

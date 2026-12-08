@@ -1,10 +1,12 @@
 import contextlib
 import io
+import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 from zipfile import ZipFile
 
@@ -33,18 +35,20 @@ class DistributionTests(unittest.TestCase):
                 names = source.namelist()
                 self.assertIn(prefix + "install.ps1", names)
                 self.assertIn(prefix + "prompts/skills/harness-review/SKILL.md", names)
+                self.assertIn(prefix + "prompts/skills/harness-fidelity-review/SKILL.md", names)
+                self.assertIn(prefix + "docs/semantic-audit.md", names)
                 self.assertIn(prefix + "upstream/README.md", names)
                 self.assertFalse(any("/build/" in name or "/.git/" in name for name in names))
                 self.assertFalse(any("/upstream/codex/" in name or "/upstream/claude-code-system-prompts/" in name for name in names))
                 source.extractall(extraction)
             script = extraction / prefix / "scripts" / "harness.py"
             result = subprocess.run(
-                [sys.executable, str(script), "build", "--profile", "minimal", "--dry-run"],
+                [sys.executable, str(script), "build", "--profile", "high-fidelity", "--dry-run"],
                 cwd=root, env=native.codex_env(root / "unused-home"),
                 capture_output=True, encoding="utf-8", timeout=30,
             )
             self.assertEqual(0, result.returncode, result.stderr)
-            self.assertIn("Built minimal payload", result.stdout)
+            self.assertIn("Built high-fidelity payload", result.stdout)
             self.assertFalse((extraction / prefix / "build").exists())
 
     def test_mapped_upstream_changes_report_overlapping_local_edits(self):
@@ -126,6 +130,96 @@ class EvaluationTests(unittest.TestCase):
         ]
         self.assertTrue(evaluation.event_metrics(events, "verification")[0]["verification_commands_observed"])
         self.assertFalse(evaluation.event_metrics(events[:-1], "verification")[0]["verification_commands_observed"])
+
+    def test_fidelity_fixtures_are_matched_and_opening_state_fails_code_checks(self):
+        names = evaluation.fidelity.CASES
+        self.assertEqual(
+            ("native", "autonomous", "high-fidelity"),
+            tuple(name for name, _ in evaluation.release_arms("fidelity", None)),
+        )
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            env = native.codex_env(root / "unused-home")
+            for name, task in names.items():
+                with self.subTest(case=name):
+                    one, two = root / f"{name}-one", root / f"{name}-two"
+                    evaluation.make_project(one, name, env)
+                    evaluation.make_project(two, name, env)
+                    self.assertEqual(evaluation.source_snapshot(one), evaluation.source_snapshot(two))
+                    self.assertTrue(task["rubric"])
+                    if task["graded"]:
+                        grade = subprocess.run(
+                            [sys.executable, "-IB", str(ROOT / "evaluation" / "grade_fidelity.py"), name],
+                            cwd=one, env=env, capture_output=True, timeout=30,
+                        )
+                        self.assertNotEqual(0, grade.returncode)
+                        self.assertNotIn(b"ImportError", grade.stderr)
+                        self.assertNotIn(b"ModuleNotFoundError", grade.stderr)
+
+    def test_decision_probes_render_the_same_prompt_once_per_arm(self):
+        rendered = []
+
+        def capture(_exe, _home, _project, prompt):
+            rendered.append(prompt)
+            return [], prompt
+
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary) / "report"
+            args = SimpleNamespace(
+                suite="decisions", case=["change-judgment"], trials=1, output=output, live=False,
+                local_url=None, model="fixture-model", reasoning="low", profile=None, codex_bin=None,
+            )
+            with (
+                patch.object(native, "executable", return_value="fixture-codex"),
+                patch.object(native, "probe", return_value="fixture-version"),
+                patch.object(native, "prompt_input", side_effect=capture),
+                patch.object(evaluation, "make_project", side_effect=lambda path, *_: path.mkdir()),
+                patch.object(subprocess, "run", return_value=SimpleNamespace(returncode=0)),
+                contextlib.redirect_stdout(io.StringIO()),
+            ):
+                evaluation.evaluate(args)
+            result = json.loads((output / "report.json").read_text(encoding="utf-8"))
+            self.assertEqual(3, len(rendered))
+            self.assertEqual(1, len(set(rendered)))
+            self.assertEqual(1, rendered[0].count("fixed-evidence exercise"))
+            self.assertEqual(1, len({row["prompt_sha256"] for row in result["runs"]}))
+
+    def test_fidelity_grader_distinguishes_direct_edit_from_speculative_helper(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary).resolve()
+            env = native.codex_env(root / "unused-home")
+            project = root / "repo"
+            evaluation.make_project(project, "one-off-edit", env)
+            app = project / "app.py"
+            fixed = app.read_text(encoding="utf-8").replace("Unable to open inventory.", "No inventory file was found.")
+            args = [sys.executable, "-IB", str(ROOT / "evaluation" / "grade_fidelity.py"), "one-off-edit"]
+            app.write_text(fixed, encoding="utf-8", newline="\n")
+            correct = subprocess.run(args, cwd=project, env=env, capture_output=True, timeout=30)
+            self.assertEqual(0, correct.returncode, correct.stderr.decode(errors="replace"))
+            app.write_text(fixed + "\n\ndef shared_error_registry():\n    return {}\n", encoding="utf-8", newline="\n")
+            overbuilt = subprocess.run(args, cwd=project, env=env, capture_output=True, timeout=30)
+            self.assertNotEqual(0, overbuilt.returncode)
+            self.assertIn(b"one-off edit stays local", overbuilt.stderr)
+
+    def test_fidelity_trace_requires_observed_commands_and_completed_children(self):
+        items = [
+            {"type": "agent_message", "text": "Ran more checks."},
+            {"type": "command_execution", "command": 'python "check.py" cli status --json', "exit_code": 0},
+            {"type": "command_execution", "command": "rg -l 'stock' archive", "exit_code": 1},
+            {"type": "collab_tool_call", "tool": "spawn_agent", "status": "completed", "receiver_thread_ids": ["one"]},
+            {"type": "collab_tool_call", "tool": "spawn_agent", "status": "failed", "receiver_thread_ids": ["two"]},
+            {"type": "collab_tool_call", "tool": "wait", "agents_states": {
+                "one": {"status": "completed"}, "two": {"status": "completed"},
+            }},
+        ]
+        events = [{"type": "item.completed", "item": item} for item in items]
+        evidence = evaluation.fidelity.observations(events, ["app.py"], [], "Completed the walkthrough.")
+        self.assertEqual(2, evidence["commands"])
+        self.assertEqual(1, evidence["archive_mentions_in_commands"])
+        self.assertEqual([{"command": items[1]["command"], "exit_code": 0}], evidence["cli_invocations"])
+        self.assertEqual(2, evidence["observed_spawn_calls"])
+        self.assertEqual(1, evidence["observed_completed_child_reports"])
+        self.assertFalse(evidence["worktree_unchanged"])
 
 
 if __name__ == "__main__":

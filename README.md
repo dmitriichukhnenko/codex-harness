@@ -21,6 +21,7 @@ Balanced is the default. Start a fresh Codex session after installation and run 
 | Minimal | Core developer instructions |
 | Balanced | Core, global conventions, five roles, three skills |
 | Autonomous | Balanced plus execution and delegation guidance for complex work |
+| High-fidelity | Detailed engineering decisions in global `AGENTS.md`, five roles, and nine progressively loaded skills |
 | Experimental | Balanced plus custom compaction. Model replacement requires explicit opt-in. |
 
 Choose a profile with `--profile` or PowerShell `-Profile`. Use `--enable` and `--disable` to change individual components. For example, `bash ./harness.sh update --disable agent-implementer --dry-run` previews an installed profile with that role removed.
@@ -41,7 +42,7 @@ Choose a profile with `--profile` or PowerShell `-Profile`. Use `--enable` and `
 
 The home lookup order is `--codex-home`, `CODEX_HOME`, then the current user's `.codex` directory. `--codex-bin` selects a particular CLI. Add `--dry-run` for a preview. Commands run without input prompts and accept `--non-interactive` for scripts.
 
-See the [installation and upgrade guide](docs/installation.md), [architecture](docs/architecture.md), [compatibility](docs/compatibility.md), [research mapping](docs/research.md), and [evaluation guide](docs/evaluation.md).
+See the [installation and upgrade guide](docs/installation.md), [architecture](docs/architecture.md), [compatibility](docs/compatibility.md), [semantic fidelity audit](docs/semantic-audit.md), and [evaluation guide](docs/evaluation.md).
 
 Run `python scripts/package_release.py` to build a source ZIP and SHA-256 checksum under `build/release/`.
 

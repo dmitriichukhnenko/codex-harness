@@ -153,6 +153,54 @@ class InstallationTests(unittest.TestCase):
         self.assertIn("# Engineering workflow", balanced["config"]["developer_instructions"])
         self.assertNotIn("## Multi-step execution", balanced["guidance"])
 
+    def test_compact_profiles_keep_the_published_instructions(self):
+        baseline = {
+            "balanced": "55c71d7e6fd707a9ef21b5b45c6ca88d61875cf6a20cfa8bff8ae620bbd5173c",
+            "autonomous": "4566aa6a2609c905010c68ece6b3b8677610aadca9eb9dcdff1248b100371bbc",
+        }
+        for profile, expected in baseline.items():
+            with self.subTest(profile=profile):
+                release = payload.build(profile) | {
+                    "version": "1.0.1",
+                    "claude_revision": "4d6fb3d5cf75a108799b25c8d33dff1d578afdb7",
+                }
+                self.assertEqual(expected, storage.digest(payload.release_bytes(release)))
+
+    def test_high_fidelity_keeps_native_prompts_and_supports_individual_skills(self):
+        release = payload.build("high-fidelity")
+        self.assertIn("# High-fidelity engineering workflow", release["guidance"])
+        self.assertEqual({"developer_instructions"}, release["config"].keys())
+        self.assertIn("global AGENTS.md", release["config"]["developer_instructions"])
+        self.assertIsNone(release["model_source"])
+        self.assertEqual(14, len(release["files"]))
+        reduced = payload.build("high-fidelity", disabled=["fidelity-skills"])
+        baseline = payload.build("balanced")
+        self.assertEqual(baseline["files"], reduced["files"])
+        extra = payload.build("balanced", enabled=["skill-fidelity-review"])
+        self.assertEqual(
+            {"skills/harness-fidelity-review/SKILL.md"}, extra["files"].keys() - baseline["files"].keys(),
+        )
+
+    def test_high_fidelity_upgrade_rolls_back_to_exact_autonomous_payload(self):
+        personal = b"# Personal\nUse the existing conventions.\n"
+        self.save("config.toml", CUSTOM)
+        self.save("AGENTS.md", personal)
+        source = payload.source_manifest() | {"version": "1.0.1"}
+        with patch.object(payload, "source_manifest", return_value=source):
+            self.run_command("install", "--profile", "autonomous")
+        before, autonomous = self.state()
+        self.run_command("install", "--profile", "high-fidelity")
+        upgraded, fidelity = self.state()
+        self.assertEqual(before["active"], upgraded["previous"][-1])
+        self.assertEqual("high-fidelity", fidelity["profile"])
+        self.assertTrue(storage.read(self.home, "config.toml").endswith(CUSTOM))
+        self.assertIn("Proposed profile: autonomous", self.run_command("rollback", "--dry-run"))
+        self.run_command("rollback")
+        self.assertEqual((before, autonomous), self.state())
+        self.assertTrue(storage.read(self.home, "AGENTS.md").endswith(personal))
+        for path in fidelity["files"].keys() - autonomous["files"].keys():
+            self.assertIsNone(storage.read(self.home, path))
+
     def test_release_upgrade_downgrade_and_restore_previous_snapshot(self):
         self.save("config.toml", b'model = "fixture"\n')
         self.run_command("install", "--profile", "minimal", "--enable", "skill-design")
@@ -286,6 +334,31 @@ class NativeIntegrationTests(unittest.TestCase):
             self.assertIn(marker, result.stdout)
             for heading in ("# Personal coding conventions", "# Engineering workflow", "## Multi-step execution"):
                 self.assertIn(heading, result.stdout)
+
+    def test_high_fidelity_survives_client_override_and_advertises_lazy_skills(self):
+        release = payload.build("high-fidelity")
+        exe = native.executable()
+        self.assertTrue(native.probe(exe, release))
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            home, project = root / "home", root / "project"
+            home.mkdir()
+            project.mkdir()
+            native.write_sandbox_home(home, release)
+            marker = "Client developer instructions for this test."
+            result = native.run_codex(
+                exe, ["debug", "prompt-input", "-c", f'developer_instructions="{marker}"', "Read-only startup check."],
+                home, project,
+            )
+            self.assertEqual(0, result.returncode, result.stderr)
+            self.assertIn(marker, result.stdout)
+            self.assertIn("# High-fidelity engineering workflow", result.stdout)
+            self.assertIn("Validate at the point where untrusted or unreliable data enters.", result.stdout)
+            skill_paths = (name for name in release["files"] if name.startswith("skills/harness-fidelity-"))
+            for path in skill_paths:
+                body = release["files"][path]
+                self.assertIn(Path(path).parent.name, result.stdout)
+                self.assertNotIn(body.split("---\n", 2)[2].strip().splitlines()[0], result.stdout)
 
 
 if __name__ == "__main__":

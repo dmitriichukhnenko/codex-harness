@@ -4,15 +4,16 @@ The harness is an additive layer in Codex home. The installed files are self-con
 
 | Layer | Authored source | Installed representation |
 | --- | --- | --- |
-| Engineering workflow | `prompts/developer.md` | Root `developer_instructions` by default. When Autonomous guidance is selected, the workflow goes in global `AGENTS.md` and `developer_instructions` points to it. |
+| Engineering workflow | `prompts/developer.md` | Root `developer_instructions` by default. With Autonomous, the workflow goes in global `AGENTS.md` and the setting points to it. |
 | Complex-task extension | `prompts/autonomous.md` | Managed guidance in global `AGENTS.md` |
+| High-fidelity workflow | `prompts/fidelity.md` | Managed guidance in global `AGENTS.md`, referenced by `developer_instructions` |
 | Personal conventions | `prompts/global-agents.md` | Managed section in global `AGENTS.md` |
 | Named agents | `prompts/agents/` | `agents/harness_*.toml` |
 | Optional workflows | `prompts/skills/` | `skills/harness-*/SKILL.md` |
 | Optional compaction | `prompts/compaction.md` | Root `compact_prompt` when selected |
 | Optional model replacement | Reviewed Markdown under `prompts/` | Relative `model_instructions_file` referring to the installed copy |
 
-The agents inherit parent model, reasoning, and security settings. Their read-only roles are instructions for behavior. The active sandbox and approval configuration enforce the actual permission boundary. Codex advertises role descriptions and skill metadata. Full role and skill instructions load when used.
+The agents inherit parent model, reasoning, and security settings. Their read-only roles are instructions for behavior. The active sandbox and approval configuration enforce the actual permission boundary. Codex advertises role descriptions and skill metadata. Full role and skill instructions load when used. High-fidelity uses six additional skills for decision procedures and worked examples. Its always-loaded workflow carries the criteria needed for everyday decisions. Balanced and Autonomous retain their compact workflows and skill catalogs. See the [component audit](semantic-audit.md).
 
 ## Ownership and writes
 

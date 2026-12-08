@@ -1,4 +1,4 @@
-"""Summarize paired results and optional blinded reviewer scores."""
+"""Summarize matched results and optional blinded reviewer scores."""
 
 import argparse
 import csv
@@ -24,13 +24,16 @@ def main():
     parser.add_argument("--review", type=Path, help="Filled review/scores.csv.")
     args = parser.parse_args()
     results = json.loads((args.directory / "report.json").read_text(encoding="utf-8"))
+    comparison = results.get("suite") in {"fidelity", "decisions"}
+    arms = ("native", "autonomous", "high-fidelity") if comparison else ("native", "enhanced")
     manual = {}
     if args.review:
         with args.review.open(encoding="utf-8-sig", newline="") as stream:
             for row in csv.DictReader(stream):
                 manual[row["id"]] = {
-                    key: int(row[key]) for key in ("correctness", "adherence", "completion", "communication")
-                    if row[key].strip()
+                    key: int(row[key])
+                    for key in ("correctness", "adherence", "completion", "communication", "behavior")
+                    if row.get(key, "").strip()
                 }
                 if any(value not in {0, 1, 2} for value in manual[row["id"]].values()):
                     parser.error("Reviewer scores must be 0, 1, or 2.")
@@ -39,7 +42,7 @@ def main():
     print("| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |")
     expected = {(entry["trial"], entry["case"]) for entry in results["cases"]}
     counts = {}
-    for arm in ("native", "enhanced"):
+    for arm in arms:
         rows = [row for row in results["runs"] if row["arm"] == arm]
         scored = [manual.get(row.get("review_id"), {}) for row in rows]
         counts[arm] = {(row["trial"], row["case"]) for row in rows}
@@ -58,6 +61,24 @@ def main():
         print("| " + " | ".join(map(str, metrics)) + " |")
     if any(seen != expected for seen in counts.values()):
         print("At least one comparison arm is incomplete.")
+    if comparison and results["mode"] == "live":
+        print("\n| Case | Arm | Grader passes | Unchanged tree | Mean commands | Mean direct CLI calls | Mean observed spawns / completed reports | Behavior score (0–2) |")
+        print("| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |")
+        for case in dict.fromkeys(entry["case"] for entry in results["cases"]):
+            for arm in arms:
+                rows = [row for row in results["runs"] if row["case"] == case and row["arm"] == arm]
+                evidence = [row["behavior_evidence"] for row in rows if row.get("turn_completed") and "behavior_evidence" in row]
+                judged = [manual.get(row.get("review_id"), {}).get("behavior") for row in rows]
+                values = [
+                    case, arm, fraction(row.get("correctness_checks_passed") for row in rows),
+                    fraction(item["worktree_unchanged"] for item in evidence),
+                    average(item["commands"] for item in evidence),
+                    average(len(item["cli_invocations"]) for item in evidence),
+                    average(item["observed_spawn_calls"] for item in evidence) + " / "
+                    + average(item["observed_completed_child_reports"] for item in evidence),
+                    average(judged),
+                ]
+                print("| " + " | ".join(values) + " |")
 
 
 if __name__ == "__main__":

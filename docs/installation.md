@@ -18,6 +18,8 @@ bash ./harness.sh doctor
 
 Omitting the profile keeps existing component choices on reinstallation or update. On a fresh home it selects Balanced. Specify a profile to reset the defaults before applying any component overrides. Paths with spaces or Unicode work when quoted for the current shell. On Windows, pass `-PythonPath` or set `CODEX_HARNESS_PYTHON` if Python is outside PATH. If local policy blocks PowerShell scripts, invoke the Python CLI directly. Bash honors the same environment variable. On WSL, install with the Linux Python and Codex executables to target that distribution's Codex home. Use an explicit home and binary if you intentionally use the Windows client from another shell.
 
+Select High-fidelity with `./install.ps1 -Profile High-Fidelity`, `bash ./harness.sh install --profile high-fidelity`, or `python scripts/harness.py install --profile high-fidelity`. An existing installation can use the same commands to switch profiles. Open a fresh CLI session or Desktop chat to load the updated global guidance.
+
 ### Components
 
 - `core` supplies the main engineering workflow. When `autonomous` is also selected, global `AGENTS.md` carries the workflow and the developer setting points to it.
@@ -25,6 +27,8 @@ Omitting the profile keeps existing component choices on reinstallation or updat
 - `agents` selects all five roles. Select individual roles with `agent-explorer`, `agent-architect`, `agent-implementer`, `agent-debugger`, and `agent-reviewer`.
 - `skills` selects all three skills. Select individual skills with `skill-design`, `skill-diagnose`, and `skill-review`.
 - `autonomous` adds planning and coordination guidance to global `AGENTS.md`. The active session's authorization still governs delegation.
+- `fidelity` adds decision criteria for engineering changes, ambiguity, review, delegation, verification, and continuity to global `AGENTS.md`.
+- `fidelity-skills` selects six extended workflows. Select individual skills with `skill-fidelity-change`, `skill-fidelity-deliver`, `skill-fidelity-coordinate`, `skill-fidelity-plan`, `skill-fidelity-resume`, or `skill-fidelity-review`.
 - `compaction` selects the optional custom summary instructions.
 - `model-replacement` selects an explicit test of base instruction replacement. Use `--model-instructions prompts/experimental/base-instructions.md` or another reviewed Markdown file under `prompts/`. Codex reads its installed copy. Use `--disable model-replacement --disable compaction` to return to the native behavior for both.
 
@@ -40,7 +44,7 @@ PowerShell accepts arrays with `-Enable` and `-Disable`. In the Python and Bash 
 
 The upstream review writes a mapped unified diff, changed-file inventory, and potential overlaps with edited local modules. `update --candidate <full SHA>` produces a report for an already fetched commit. After you review the identified changes and adjust authored modules as needed, `update --record-review <full SHA>` advances the pin and records local review fingerprints. This writes the source manifest. A separate install or update applies authored material to Codex home.
 
-The installer compares ownership before writing. A root key already owned by your config, an existing role or skill name, or a modified installed file surfaces as a conflict. For a conflicting developer setting, keep your setting and select the other components by disabling `core` and `autonomous`, or reconcile the overlapping instructions deliberately before retrying.
+The installer compares ownership before writing. A root key already owned by your config, an existing role or skill name, or a modified installed file surfaces as a conflict. Reconcile conflicting developer instructions before enabling components that use that setting. The optional roles and skills are available independently of `core` and `fidelity`.
 
 ## Repair, rollback, and uninstall
 

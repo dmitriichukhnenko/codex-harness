@@ -2,96 +2,294 @@
   "claude_code": {
     "branch": "main",
     "components": {
+      "agent-prompt-code-review-part-1-base-finder-angles.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-review/SKILL.md"
+      ],
+      "agent-prompt-code-review-part-10-reportfindings-output-format.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-review/SKILL.md"
+      ],
+      "agent-prompt-code-review-part-2-low-effort-mode.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-review/SKILL.md"
+      ],
       "agent-prompt-code-review-part-4-three-state-verification-phase.md": [
         "prompts/agents/harness_reviewer.toml",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-review/SKILL.md",
         "prompts/skills/harness-review/SKILL.md"
+      ],
+      "agent-prompt-code-review-part-5-recall-biased-verification-phase.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-review/SKILL.md"
+      ],
+      "agent-prompt-code-review-part-6-medium-effort-mode.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-review/SKILL.md"
       ],
       "agent-prompt-code-review-part-7-high-effort-mode.md": [
         "prompts/agents/harness_reviewer.toml",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-review/SKILL.md",
         "prompts/skills/harness-review/SKILL.md"
       ],
       "agent-prompt-conversation-summarization.md": [
-        "prompts/compaction.md"
+        "prompts/compaction.md",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-resume/SKILL.md"
       ],
       "agent-prompt-coordinator-worker-instructions.md": [
         "prompts/agents/harness_implementer.toml",
-        "prompts/autonomous.md"
+        "prompts/autonomous.md",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
       ],
       "agent-prompt-explore.md": [
-        "prompts/agents/harness_explorer.toml"
+        "prompts/agents/harness_explorer.toml",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
       ],
       "agent-prompt-plan-mode-enhanced.md": [
         "prompts/agents/harness_architect.toml",
-        "prompts/skills/harness-design/SKILL.md"
+        "prompts/fidelity.md",
+        "prompts/skills/harness-design/SKILL.md",
+        "prompts/skills/harness-fidelity-plan/SKILL.md"
+      ],
+      "agent-prompt-recent-message-summarization.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-resume/SKILL.md"
+      ],
+      "skill-code-review-phase-0-gather-the-diff.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-review/SKILL.md"
+      ],
+      "skill-code-review-phase-2-verify-3-state.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-review/SKILL.md"
+      ],
+      "skill-code-review-phase-2-verify-recall-biased.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-review/SKILL.md"
+      ],
+      "skill-code-review-phase-3-sweep-for-gaps.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-review/SKILL.md"
       ],
       "skill-debugging.md": [
         "prompts/agents/harness_debugger.toml",
-        "prompts/skills/harness-diagnose/SKILL.md"
+        "prompts/fidelity.md",
+        "prompts/skills/harness-diagnose/SKILL.md",
+        "prompts/skills/harness-fidelity-plan/SKILL.md"
+      ],
+      "skill-update-config-7-step-verification-flow.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-plan/SKILL.md"
       ],
       "skill-verify-cli-changes-example-for-verify-skill.md": [
         "prompts/developer.md",
-        "prompts/skills/harness-diagnose/SKILL.md"
+        "prompts/fidelity.md",
+        "prompts/skills/harness-diagnose/SKILL.md",
+        "prompts/skills/harness-fidelity-plan/SKILL.md"
+      ],
+      "skill-verify-server-api-changes-example-for-verify-skill.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-plan/SKILL.md"
+      ],
+      "system-prompt-act-when-ready.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
       ],
       "system-prompt-action-safety-and-truthful-reporting.md": [
         "prompts/developer.md",
-        "prompts/global-agents.md"
+        "prompts/fidelity.md",
+        "prompts/global-agents.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
       ],
       "system-prompt-autonomous-operation-guidelines.md": [
+        "prompts/autonomous.md",
         "prompts/developer.md",
-        "prompts/autonomous.md"
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
+      ],
+      "system-prompt-compaction-omitted-tool-result-handling.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-resume/SKILL.md"
       ],
       "system-prompt-context-compaction-summary.md": [
-        "prompts/compaction.md"
+        "prompts/compaction.md",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-resume/SKILL.md"
+      ],
+      "system-prompt-coordinator-mode-orchestration.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
+      ],
+      "system-prompt-correction-restraint.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
+      ],
+      "system-prompt-cross-session-message-attribution-during-compaction.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-resume/SKILL.md"
       ],
       "system-prompt-delivering-work-at-full-scope.md": [
+        "prompts/autonomous.md",
         "prompts/developer.md",
-        "prompts/autonomous.md"
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
+      ],
+      "system-prompt-doing-tasks-ambitious-tasks.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
       ],
       "system-prompt-doing-tasks-no-compatibility-hacks.md": [
-        "prompts/developer.md"
+        "prompts/developer.md",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-change/SKILL.md"
       ],
       "system-prompt-doing-tasks-no-unnecessary-additions.md": [
+        "prompts/agents/harness_implementer.toml",
         "prompts/developer.md",
-        "prompts/agents/harness_implementer.toml"
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-change/SKILL.md"
       ],
       "system-prompt-doing-tasks-no-unnecessary-error-handling.md": [
-        "prompts/developer.md"
+        "prompts/developer.md",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-change/SKILL.md"
       ],
       "system-prompt-doing-tasks-software-engineering-focus.md": [
-        "prompts/developer.md"
+        "prompts/developer.md",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-change/SKILL.md"
+      ],
+      "system-prompt-exploratory-questions-analyze-before-implementing.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
+      ],
+      "system-prompt-frontend-browser-verification.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-plan/SKILL.md"
+      ],
+      "system-prompt-parallel-tool-call-note-part-of-tool-usage-policy.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
+      ],
+      "system-prompt-partial-compaction-instructions.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-resume/SKILL.md"
+      ],
+      "system-prompt-phase-four-of-plan-mode.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-plan/SKILL.md"
+      ],
+      "system-prompt-setup-choice-for-clarifying-questions.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
+      ],
+      "system-prompt-subagent-delegation-restraint.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
       ],
       "system-prompt-tone-and-style-code-references.md": [
-        "prompts/developer.md"
+        "prompts/developer.md",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
       ],
       "system-prompt-tone-and-style-concise-output-short.md": [
-        "prompts/developer.md"
+        "prompts/developer.md",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
+      ],
+      "system-prompt-tool-usage-subagent-guidance.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
+      ],
+      "system-prompt-writing-for-the-user.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
       ],
       "system-prompt-writing-subagent-prompts.md": [
+        "prompts/autonomous.md",
         "prompts/developer.md",
-        "prompts/autonomous.md"
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
+      ],
+      "system-reminder-btw-side-question.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
+      ],
+      "system-reminder-plan-mode-approval-tool-enforcement.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-plan/SKILL.md"
+      ],
+      "system-reminder-plan-mode-is-active-5-phase.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-plan/SKILL.md"
+      ],
+      "system-reminder-plan-mode-phase-2-design.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-plan/SKILL.md"
       ],
       "system-reminder-verify-files-after-a-session-restart.md": [
         "prompts/compaction.md",
-        "prompts/developer.md"
+        "prompts/developer.md",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-resume/SKILL.md"
       ],
       "tool-description-agent-explicit-spawn-restriction.md": [
+        "prompts/autonomous.md",
         "prompts/developer.md",
-        "prompts/autonomous.md"
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
+      ],
+      "tool-description-agent-usage-notes.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
       ],
       "tool-description-agent-when-to-launch-subagents.md": [
-        "prompts/autonomous.md"
+        "prompts/autonomous.md",
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
+      ],
+      "tool-description-askuserquestion-decision-guidance.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
+      ],
+      "tool-description-askuserquestion.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-deliver/SKILL.md"
       ],
       "tool-description-enterplanmode-ambiguous-tasks.md": [
         "prompts/agents/harness_architect.toml",
-        "prompts/skills/harness-design/SKILL.md"
+        "prompts/fidelity.md",
+        "prompts/skills/harness-design/SKILL.md",
+        "prompts/skills/harness-fidelity-plan/SKILL.md"
+      ],
+      "tool-description-grep-compact.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
       ],
       "tool-description-powershell-git-guidance.md": [
+        "prompts/agents/harness_implementer.toml",
+        "prompts/fidelity.md",
         "prompts/global-agents.md",
-        "prompts/agents/harness_implementer.toml"
+        "prompts/skills/harness-fidelity-change/SKILL.md"
+      ],
+      "tool-description-readfile-compact.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
+      ],
+      "tool-description-subagenthandback.md": [
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-coordinate/SKILL.md"
       ],
       "tool-description-write-read-existing-file-first.md": [
+        "prompts/agents/harness_explorer.toml",
         "prompts/developer.md",
-        "prompts/agents/harness_explorer.toml"
+        "prompts/fidelity.md",
+        "prompts/skills/harness-fidelity-change/SKILL.md"
       ]
     },
     "initial_archive_label": "2.1.337",
@@ -105,9 +303,16 @@
       "prompts/autonomous.md": "992b1fcf81873b7e42ccfd0f14659414a031a05dd33475e3e57a2aac7fdfd587",
       "prompts/compaction.md": "6833a6e787d4bf30be104cec298cc33cd9e82031150439ae527f50fbe35b5589",
       "prompts/developer.md": "17cf2c371e669fa468b27f0deb927b9248b32c8e08ba0827f1abe29bf977886d",
+      "prompts/fidelity.md": "164fdc137b7c3add2bdca9cab938ab8340dc0fe6eb6d9b71a5bea80ff4ffd819",
       "prompts/global-agents.md": "c242b24e626abeeac152e857c7cb1f934727147f37d41b11adc4a4494075f22e",
       "prompts/skills/harness-design/SKILL.md": "876d66f0e5db1d8cdb560f610260bb9231c63e6be57956c2fdaee1e1a88027bd",
       "prompts/skills/harness-diagnose/SKILL.md": "ce3933999b57d04c501f078bb0a0512062fc187f82a8530020bdf2afcdea71ba",
+      "prompts/skills/harness-fidelity-change/SKILL.md": "b472184d369e7b8e84a9e42d9da8ffaf65ce8da988d8a09f81aedff9e18537e6",
+      "prompts/skills/harness-fidelity-coordinate/SKILL.md": "7b1dae174e370f4ab725d2bcda50ca5fdb9302dc0fbcf9b26fa943315639e208",
+      "prompts/skills/harness-fidelity-deliver/SKILL.md": "dc636a210214f8e5aa24cc289617bb8ce918026ecced92613e15240de16efb66",
+      "prompts/skills/harness-fidelity-plan/SKILL.md": "1b9cab7e3e2a9dbc46727fe4728b5936d07551a2f2a081b30a9ffdcbede7dfd7",
+      "prompts/skills/harness-fidelity-resume/SKILL.md": "2126610a4c06f9caae7dd593a9635ee68e82de0d5ee5300117f383a3e9bef364",
+      "prompts/skills/harness-fidelity-review/SKILL.md": "1aace361c248e5c35bbb94079119eebaf32469b6d3e76a66a71fbf99dd08d697",
       "prompts/skills/harness-review/SKILL.md": "0ab5c486929aca08487db2c27b363ed9cf434be8cbaa372eb58ce488f9c37bdf"
     },
     "revision": "4d6fb3d5cf75a108799b25c8d33dff1d578afdb7"
@@ -120,5 +325,5 @@
   },
   "name": "codex-harness",
   "schema": 1,
-  "version": "1.0.1"
+  "version": "1.1.0"
 }
