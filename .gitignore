@@ -1,0 +1,5 @@
+/build/
+/upstream/claude-code-system-prompts/
+/upstream/codex/
+__pycache__/
+*.pyc

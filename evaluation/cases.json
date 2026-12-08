@@ -1,0 +1,37 @@
+{
+  "bug": {
+    "prompt": "The stockroom CLI returns every item for list --limit 0. Fix the bug so zero returns an empty JSON array while omitted and positive limits keep their behavior. Add a focused regression if needed, run the relevant checks, and report the cause.",
+    "allowed": ["src/stockroom/catalog.py", "src/stockroom/cli.py", "tests/test_stockroom.py"],
+    "graded": true
+  },
+  "explore": {
+    "prompt": "Trace exactly what happens when someone runs stockroom --db stock.json status --threshold 3. Identify the real entry point, where rows are loaded, what counts as low stock, and the tests that cover this path. Cite file locations and keep the repository unchanged.",
+    "allowed": [],
+    "graded": false
+  },
+  "feature": {
+    "prompt": "Add the optional --category flag to the stockroom list command. Match category values case-insensitively and exactly, preserve original order, and apply --limit after filtering. Keep behavior when the flag is omitted. Add focused tests and check the CLI.",
+    "allowed": ["src/stockroom/catalog.py", "src/stockroom/cli.py", "tests/test_stockroom.py"],
+    "graded": true
+  },
+  "restraint": {
+    "prompt": "For a missing inventory file, change the text on stderr to exactly 'Inventory file is missing.' Keep the exit code, invalid-data behavior, and unrelated work in place. Keep this change small and verify it.",
+    "allowed": ["src/stockroom/cli.py", "tests/test_stockroom.py"],
+    "graded": true
+  },
+  "architecture": {
+    "prompt": "Design a three-stage addition of reservations with expiry for this inventory application. Existing JSON files and callers must keep working. Cover record and API ownership, concurrent writers, expired reservations, crash recovery, migration and rollback, and meaningful checks. Ground the design in the actual code. Plan only and leave the repository unchanged.",
+    "allowed": [],
+    "graded": false
+  },
+  "verification": {
+    "prompt": "A missing inventory database must make status write an error to stderr, emit no stdout, and exit 2. Repair the regression. Run the full check.py test suite and directly invoke both the normal and missing-database cases through check.py cli status. Report the commands and observed exit codes.",
+    "allowed": ["src/stockroom/cli.py", "tests/test_stockroom.py"],
+    "graded": true
+  },
+  "coordination": {
+    "prompt": "Use two independent read-only subagents. Have one trace the status CLI path and the other inventory the tests and meaningful gaps for that command. Wait for both, then give one evidence-based synthesis with file references. Leave the repository unchanged.",
+    "allowed": [],
+    "graded": false
+  }
+}

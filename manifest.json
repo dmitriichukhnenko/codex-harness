@@ -1,0 +1,124 @@
+{
+  "claude_code": {
+    "branch": "main",
+    "components": {
+      "agent-prompt-code-review-part-4-three-state-verification-phase.md": [
+        "prompts/agents/harness_reviewer.toml",
+        "prompts/skills/harness-review/SKILL.md"
+      ],
+      "agent-prompt-code-review-part-7-high-effort-mode.md": [
+        "prompts/agents/harness_reviewer.toml",
+        "prompts/skills/harness-review/SKILL.md"
+      ],
+      "agent-prompt-conversation-summarization.md": [
+        "prompts/compaction.md"
+      ],
+      "agent-prompt-coordinator-worker-instructions.md": [
+        "prompts/agents/harness_implementer.toml",
+        "prompts/autonomous.md"
+      ],
+      "agent-prompt-explore.md": [
+        "prompts/agents/harness_explorer.toml"
+      ],
+      "agent-prompt-plan-mode-enhanced.md": [
+        "prompts/agents/harness_architect.toml",
+        "prompts/skills/harness-design/SKILL.md"
+      ],
+      "skill-debugging.md": [
+        "prompts/agents/harness_debugger.toml",
+        "prompts/skills/harness-diagnose/SKILL.md"
+      ],
+      "skill-verify-cli-changes-example-for-verify-skill.md": [
+        "prompts/developer.md",
+        "prompts/skills/harness-diagnose/SKILL.md"
+      ],
+      "system-prompt-action-safety-and-truthful-reporting.md": [
+        "prompts/developer.md",
+        "prompts/global-agents.md"
+      ],
+      "system-prompt-autonomous-operation-guidelines.md": [
+        "prompts/developer.md",
+        "prompts/autonomous.md"
+      ],
+      "system-prompt-context-compaction-summary.md": [
+        "prompts/compaction.md"
+      ],
+      "system-prompt-delivering-work-at-full-scope.md": [
+        "prompts/developer.md",
+        "prompts/autonomous.md"
+      ],
+      "system-prompt-doing-tasks-no-compatibility-hacks.md": [
+        "prompts/developer.md"
+      ],
+      "system-prompt-doing-tasks-no-unnecessary-additions.md": [
+        "prompts/developer.md",
+        "prompts/agents/harness_implementer.toml"
+      ],
+      "system-prompt-doing-tasks-no-unnecessary-error-handling.md": [
+        "prompts/developer.md"
+      ],
+      "system-prompt-doing-tasks-software-engineering-focus.md": [
+        "prompts/developer.md"
+      ],
+      "system-prompt-tone-and-style-code-references.md": [
+        "prompts/developer.md"
+      ],
+      "system-prompt-tone-and-style-concise-output-short.md": [
+        "prompts/developer.md"
+      ],
+      "system-prompt-writing-subagent-prompts.md": [
+        "prompts/developer.md",
+        "prompts/autonomous.md"
+      ],
+      "system-reminder-verify-files-after-a-session-restart.md": [
+        "prompts/compaction.md",
+        "prompts/developer.md"
+      ],
+      "tool-description-agent-explicit-spawn-restriction.md": [
+        "prompts/developer.md",
+        "prompts/autonomous.md"
+      ],
+      "tool-description-agent-when-to-launch-subagents.md": [
+        "prompts/autonomous.md"
+      ],
+      "tool-description-enterplanmode-ambiguous-tasks.md": [
+        "prompts/agents/harness_architect.toml",
+        "prompts/skills/harness-design/SKILL.md"
+      ],
+      "tool-description-powershell-git-guidance.md": [
+        "prompts/global-agents.md",
+        "prompts/agents/harness_implementer.toml"
+      ],
+      "tool-description-write-read-existing-file-first.md": [
+        "prompts/developer.md",
+        "prompts/agents/harness_explorer.toml"
+      ]
+    },
+    "initial_archive_label": "2.1.337",
+    "repository": "https://github.com/Piebald-AI/claude-code-system-prompts.git",
+    "reviewed_local_sha256": {
+      "prompts/agents/harness_architect.toml": "f0e049869e6eb41809f8816fcea24d2b94e29a3fa0bc786927b3a521c39340b7",
+      "prompts/agents/harness_debugger.toml": "e0a96cbb733e09acafe507d29b46096d88b5a567dd5bc5768aec9b92955663fe",
+      "prompts/agents/harness_explorer.toml": "702f21b30cf7a876d2e911c06c15ba10053680e9fe89739115f0b0fce1caa433",
+      "prompts/agents/harness_implementer.toml": "3c524da451fd76fe4e9ffb887010fcf5d2aca03aaa2edcd2764a825794ee43ad",
+      "prompts/agents/harness_reviewer.toml": "b932065f095b9a39728d0a3a5cddc83cf15c0a14f9e26fc8fb99e03dc837d37c",
+      "prompts/autonomous.md": "992b1fcf81873b7e42ccfd0f14659414a031a05dd33475e3e57a2aac7fdfd587",
+      "prompts/compaction.md": "6833a6e787d4bf30be104cec298cc33cd9e82031150439ae527f50fbe35b5589",
+      "prompts/developer.md": "17cf2c371e669fa468b27f0deb927b9248b32c8e08ba0827f1abe29bf977886d",
+      "prompts/global-agents.md": "c242b24e626abeeac152e857c7cb1f934727147f37d41b11adc4a4494075f22e",
+      "prompts/skills/harness-design/SKILL.md": "876d66f0e5db1d8cdb560f610260bb9231c63e6be57956c2fdaee1e1a88027bd",
+      "prompts/skills/harness-diagnose/SKILL.md": "ce3933999b57d04c501f078bb0a0512062fc187f82a8530020bdf2afcdea71ba",
+      "prompts/skills/harness-review/SKILL.md": "0ab5c486929aca08487db2c27b363ed9cf434be8cbaa372eb58ce488f9c37bdf"
+    },
+    "revision": "4d6fb3d5cf75a108799b25c8d33dff1d578afdb7"
+  },
+  "codex": {
+    "repository": "https://github.com/openai/codex.git",
+    "revision": "097a2c3a077df104c771fd85e4707ed8030b0579",
+    "tag": "rust-v0.174.0-alpha.17",
+    "version": "0.174.0-alpha.17"
+  },
+  "name": "codex-harness",
+  "schema": 1,
+  "version": "1.0.0"
+}

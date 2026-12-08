@@ -1,0 +1,5 @@
+# Third-party notices
+
+- **Piebald AI Claude Code prompt archive** is a research reference at the revision in [manifest.json](manifest.json). The repository includes an MIT license from Piebald LLC. That notice concerns rights granted by its licensors. It does not establish redistribution rights for each extracted Anthropic prompt. This distribution includes filenames, source links, a behavioral mapping, and independently authored Codex guidance. It excludes the cloned archive, raw prompt files, and generated upstream diffs. [Archive license](https://github.com/Piebald-AI/claude-code-system-prompts/blob/4d6fb3d5cf75a108799b25c8d33dff1d578afdb7/LICENSE)
+- **OpenAI Codex** is a separate application and research reference. Its source is under Apache License 2.0 at the pinned revision. This distribution includes no Codex binary or bundled prompt source. Codex must be obtained separately. [Codex license](https://github.com/openai/codex/blob/097a2c3a077df104c771fd85e4707ed8030b0579/LICENSE)
+- **Python and Git** are separate user-provided tools. The harness uses the Python standard library and adds no third-party runtime Python dependencies.

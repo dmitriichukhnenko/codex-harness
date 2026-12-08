@@ -1,0 +1,6 @@
+[
+  {"sku": "LMP-01", "category": "lighting", "quantity": 2},
+  {"sku": "CAB-01", "category": "cables", "quantity": 7},
+  {"sku": "LMP-02", "category": "lighting", "quantity": 4},
+  {"sku": "CAB-02", "category": "cables", "quantity": 1}
+]

@@ -1,0 +1,17 @@
+# Compatibility
+
+The first release was researched and tested with Codex CLI `0.174.0-alpha.17`. The maintained target surfaces are native Codex CLI and local clients using the same Codex home. Managed policy, cloud execution, and client-specific session settings can determine what a particular chat receives. Start a new session after changing the global layer.
+
+## Path discovery
+
+The pinned Codex implementation reads a nonempty `CODEX_HOME` and canonicalizes the directory. Otherwise it uses the platform's user home and appends `.codex`. The manager follows the same order after its explicit `--codex-home` option, and an installation can create a fresh target before invoking Codex there. The optional model prompt path is relative to the installed configuration. [Pinned Codex home resolver](https://github.com/openai/codex/blob/097a2c3a077df104c771fd85e4707ed8030b0579/codex-rs/utils/home-dir/src/lib.rs)
+
+Named roles use the native Codex home `agents/` directory. This release's probe also checks the Codex home skill location `skills/`. If a future binary drops that discovery location, the probe reports the loss before an install or upgrade. A global `AGENTS.override.md` can shadow conventions in `AGENTS.md`. More specific project instructions continue to apply. [Subagents](https://developers.openai.com/codex/subagents) · [Skills](https://developers.openai.com/codex/skills) · [AGENTS.md discovery](https://developers.openai.com/codex/guides/agents-md)
+
+## Binary updates and doctor
+
+Doctor parses the target's global TOML, checks blocks and component bytes against the installed manifest, and looks for known explicit precedence and name conflicts. Use `doctor --project PATH` to check a specific project's config for overriding instruction settings. Runtime prompts and policy can add other constraints.
+
+For the current binary, an isolated startup first verifies that strict config rejects a deliberately unknown field, then tests the requested settings. An offline prompt-input dump checks developer instructions, global conventions, role definitions, and skill advertisements. This procedure uses a separate file-based credential store. It checks generated settings natively and verifies existing user TOML structurally. It does not activate the user's MCP servers, hooks, plugins, or sign-in. [Codex configuration reference](https://developers.openai.com/codex/config-reference)
+
+An updated Codex build can pass the same checks without requiring a source pin change. A missing validator, rejected key, or undiscovered component stops installation or repair. The existing installation can still be removed without launching Codex. Experimental compaction is validated as a setting. Its behavior depends on which compaction path the client and model use. Default profiles retain the native base and compaction instructions. [Pinned config schema](https://github.com/openai/codex/blob/097a2c3a077df104c771fd85e4707ed8030b0579/codex-rs/core/config.schema.json) · [Codex hooks](https://developers.openai.com/codex/hooks)

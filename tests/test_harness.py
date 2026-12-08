@@ -1,0 +1,259 @@
+import contextlib
+import copy
+import io
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import harness
+import native
+import payload
+import storage
+
+CUSTOM = (
+    '# original settings\r\nmodel = "example-only"\r\nmodel_reasoning_effort = "high"\r\n'
+    'sandbox_mode = "read-only"\r\napproval_policy = "on-request"\r\n'
+    '[mcp_servers.example]\r\nurl = "https://example.invalid/mcp"\r\n'
+    '[plugins."fixture@local"]\r\nenabled = true\r\n'
+    '[custom]\r\nratio = nan\r\nnotes = """Line one\r\n[inside a string]\r\n"""\r\n'
+).encode()
+
+
+class InstallationTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name).resolve()
+        self.home = self.root / "Codex data ü 東京"
+        self.exe = patch.object(native, "executable", return_value="isolated-test-codex")
+        self.exe.start()
+        self.addCleanup(self.exe.stop)
+
+    def cmd(self, name, *options):
+        return harness.parser().parse_args([name, "--codex-home", str(self.home), *options])
+
+    def run_command(self, name, *options, probe=None):
+        def fake_probe(_exe, release):
+            payload.toml(payload.blocks(release)["config.toml"], "test candidate")
+            return "0.174.0-alpha.17"
+
+        with contextlib.redirect_stdout(io.StringIO()) as out:
+            harness.manage(self.cmd(name, *options), probe=probe or fake_probe)
+        return out.getvalue()
+
+    def save(self, relative, contents):
+        path = self.home / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(contents)
+
+    def state(self):
+        return harness.installed(self.home)[:2]
+
+    def backups(self):
+        return sorted(
+            f.relative_to(self.home).as_posix().split("/", 3)[-1]
+            for f in (self.home / storage.CONTROL / "backups").rglob("*") if f.is_file()
+        )
+
+    def test_fresh_idempotent_install_and_first_rollback(self):
+        self.run_command("install")
+        state, release = self.state()
+        self.assertEqual("balanced", release["profile"])
+        self.assertEqual(8, len(release["files"]))
+        self.assertEqual([], self.backups())
+        self.assertIn("already matches", self.run_command("install"))
+        self.assertEqual(state, self.state()[0])
+        self.assertEqual([], self.backups())
+        self.run_command("rollback")
+        self.assertIsNone(self.state()[0])
+        self.assertIsNone(storage.read(self.home, "config.toml"))
+        self.assertIsNone(storage.read(self.home, "AGENTS.md"))
+        self.assertTrue(all(storage.read(self.home, path) is None for path in release["files"]))
+        self.assertIn("No active", self.run_command("uninstall"))
+
+    def test_existing_config_and_later_edits_survive_uninstall(self):
+        personal = "# Personal\nUse the existing conventions.\n".encode()
+        self.save("config.toml", CUSTOM)
+        self.save("AGENTS.md", personal)
+        self.save("skills/keep/SKILL.md", b"existing skill")
+        self.save("auth.json", b"unrelated synthetic fixture")
+        self.run_command("install")
+        after = storage.read(self.home, "config.toml")
+        self.assertTrue(after.endswith(CUSTOM))
+        self.assertEqual(["AGENTS.md", "config.toml"], self.backups())
+        updated = after.replace(b'"example-only"', b'"example-new"')
+        self.save("config.toml", updated)
+        guidance = storage.read(self.home, "AGENTS.md") + b"\nA later convention.\n"
+        self.save("AGENTS.md", guidance)
+        self.run_command("uninstall")
+        self.assertEqual(CUSTOM.replace(b"example-only", b"example-new"), storage.read(self.home, "config.toml"))
+        self.assertEqual(personal + b"\nA later convention.\n", storage.read(self.home, "AGENTS.md"))
+        self.assertEqual(b"existing skill", storage.read(self.home, "skills/keep/SKILL.md"))
+        self.assertEqual(b"unrelated synthetic fixture", storage.read(self.home, "auth.json"))
+
+    def test_env_explicit_unset_resolution_and_cwd_independence(self):
+        alt = self.root / "alternative"
+        with patch.dict(os.environ, {"CODEX_HOME": str(self.home)}):
+            self.assertEqual(self.home, harness.home_path())
+            self.assertEqual(alt, harness.home_path(alt))
+        with patch.dict(os.environ, {"CODEX_HOME": ""}), patch.object(Path, "home", return_value=self.root):
+            self.assertEqual(self.root / ".codex", harness.home_path())
+        result = subprocess.run(
+            [sys.executable, str(ROOT / "scripts" / "harness.py"), "status"],
+            cwd=self.root, env=dict(os.environ, CODEX_HOME=str(self.home)),
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertIn("No active", result.stdout)
+        self.assertFalse(self.home.exists())
+
+    def test_dry_run_has_no_target_side_effects(self):
+        preview = self.run_command("install", "--dry-run", "--profile", "minimal")
+        self.assertIn("Proposed profile: minimal", preview)
+        self.assertIn("proposed/developer_instructions", preview)
+        self.assertFalse(self.home.exists())
+
+    def test_profiles_and_individual_component_overrides(self):
+        self.run_command(
+            "install", "--profile", "experimental", "--disable", "agent-architect",
+            "--disable", "skills", "--enable", "model-replacement",
+        )
+        _, release = self.state()
+        self.assertIn("compaction", release["components"])
+        self.assertNotIn("agent-architect", release["components"])
+        self.assertFalse(any(key.startswith("skills/") for key in release["files"]))
+        config = payload.toml(storage.read(self.home, "config.toml"), "fixture")
+        self.assertEqual(storage.MODEL_FILE, config["model_instructions_file"])
+        self.assertTrue((self.home / config["model_instructions_file"]).is_file())
+        self.run_command("update", "--profile", "minimal")
+        self.assertFalse((self.home / storage.MODEL_FILE).exists())
+        self.assertEqual(["core"], self.state()[1]["components"])
+        self.run_command("rollback")
+        self.assertTrue((self.home / config["model_instructions_file"]).is_file())
+
+    def test_release_upgrade_downgrade_and_restore_previous_snapshot(self):
+        self.save("config.toml", b'model = "fixture"\n')
+        self.run_command("install", "--profile", "minimal", "--enable", "skill-design")
+        first = self.state()[0]["active"]
+        source = copy.deepcopy(payload.source_manifest())
+        source["version"] = "2.0.0-test"
+        with patch.object(payload, "source_manifest", return_value=source):
+            self.run_command("update")
+        second, upgraded = self.state()
+        self.assertEqual("2.0.0-test", upgraded["version"])
+        self.assertEqual([first], second["previous"])
+        self.save("config.toml", storage.read(self.home, "config.toml") + b'notify = ["example"]\n')
+        self.run_command("update")
+        self.assertEqual(first, self.state()[0]["active"])
+        self.run_command("rollback")
+        self.assertEqual(second["active"], self.state()[0]["active"])
+        self.assertTrue(storage.read(self.home, "config.toml").endswith(b'notify = ["example"]\n'))
+        self.run_command("uninstall")
+        self.assertEqual(b'model = "fixture"\nnotify = ["example"]\n', storage.read(self.home, "config.toml"))
+
+    def test_repair_uses_snapshot_and_protects_locally_edited_owned_file(self):
+        self.run_command("install")
+        path = "agents/harness_architect.toml"
+        (self.home / path).unlink()
+        with self.assertRaisesRegex(storage.Conflict, "Missing component"):
+            self.run_command("doctor")
+        with patch.object(payload, "build", side_effect=AssertionError("source should be unnecessary")):
+            self.run_command("repair")
+        self.run_command("doctor")
+        self.save(path, b"# local role edit\n")
+        for action in ("repair", "uninstall"):
+            with self.assertRaisesRegex(storage.Conflict, "local edits"):
+                self.run_command(action)
+        self.assertEqual(b"# local role edit\n", storage.read(self.home, path))
+
+    def test_an_existing_owned_key_or_name_is_a_conflict(self):
+        self.save("config.toml", b'"developer_instructions" = """\nexisting directions\n"""\n')
+        with self.assertRaisesRegex(storage.Conflict, "already owns"):
+            self.run_command("install")
+        self.assertIsNone(self.state()[0])
+        self.save("config.toml", CUSTOM)
+        self.save("agents/other.toml", b'name = "harness_reviewer"\n')
+        with self.assertRaisesRegex(storage.Conflict, "agent names collide"):
+            self.run_command("install")
+        (self.home / "agents/other.toml").unlink()
+        self.save("skills/another/SKILL.md", b'---\nname: "harness-design"\ndescription: local\n---\n')
+        with self.assertRaisesRegex(storage.Conflict, "Skill names collide"):
+            self.run_command("install")
+        self.assertEqual(CUSTOM, storage.read(self.home, "config.toml"))
+
+    def test_failure_after_writing_config_recovers_all_files(self):
+        self.save("config.toml", CUSTOM)
+        original_put = storage.put
+        failed = False
+
+        def fail_once(root, relative, contents):
+            nonlocal failed
+            original_put(root, relative, contents)
+            if relative == "config.toml" and not failed:
+                failed = True
+                raise OSError("simulated failure")
+
+        with patch.object(storage, "put", side_effect=fail_once):
+            with self.assertRaisesRegex(OSError, "simulated"):
+                self.run_command("install")
+        self.assertIsNone(self.state()[0])
+        self.assertEqual(CUSTOM, storage.read(self.home, "config.toml"))
+        self.assertIsNone(storage.read(self.home, "agents/harness_explorer.toml"))
+        self.assertIsNone(storage.read(self.home, storage.JOURNAL))
+
+    def test_interrupted_upgrade_recovers_previous_release(self):
+        self.run_command("install", "--profile", "minimal")
+        before = self.state()
+        original_put = storage.put
+
+        def stop(root, relative, contents):
+            if relative == storage.STATE:
+                raise OSError("simulated interruption")
+            original_put(root, relative, contents)
+
+        with patch.object(storage, "recover", side_effect=OSError("interrupted")), patch.object(storage, "put", side_effect=stop):
+            with self.assertRaises(OSError):
+                self.run_command("update", "--profile", "balanced")
+        self.assertIsNotNone(storage.read(self.home, storage.JOURNAL))
+        self.run_command("repair")
+        self.assertEqual(before, self.state())
+        self.assertIsNone(storage.read(self.home, storage.JOURNAL))
+
+    def test_native_incompatibility_blocks_configuration_changes(self):
+        self.save("config.toml", CUSTOM)
+
+        def incompatible(*_):
+            raise storage.Incompatible("setting removed")
+
+        with self.assertRaises(storage.Incompatible):
+            self.run_command("install", probe=incompatible)
+        self.assertEqual(CUSTOM, storage.read(self.home, "config.toml"))
+        self.assertEqual([], self.backups())
+
+    def test_doctor_finds_explicit_precedence_overrides(self):
+        self.save("AGENTS.override.md", b"Prefer local instructions.")
+        self.save("config.toml", b"[agents]\nenabled = false\n")
+        self.run_command("install")
+        out = self.run_command("doctor")
+        self.assertIn("AGENTS.override.md takes precedence", out)
+        self.assertIn("may suppress installed roles", out)
+
+
+@unittest.skipUnless(os.environ.get("HARNESS_TEST_NATIVE") and shutil.which("codex"), "set HARNESS_TEST_NATIVE for an offline Codex integration check")
+class NativeIntegrationTests(unittest.TestCase):
+    def test_real_codex_accepts_balanced_and_experimental_profiles(self):
+        exe = native.executable()
+        self.assertTrue(native.probe(exe, payload.build("balanced")))
+        self.assertTrue(native.probe(exe, payload.build("experimental", enabled=["model-replacement"])))
+
+
+if __name__ == "__main__":
+    unittest.main()
