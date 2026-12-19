@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.2 · 2026-12-19
+
+- Support the compact skill catalog in Codex 0.176 and later. Compatibility checks verify each isolated skill's name and resolved location even when descriptions are absent or truncated.
+- Update High-fidelity routing to use skill names when the native catalog omits descriptions.
+- Add regression tests for missing skills, incorrect file locators, and both catalog formats. Validate against Codex `0.179.0-alpha.5.1`.
+- Restore the reusable tag-based release workflow with two Python versions on Windows, Linux, and macOS.
+
 ## 1.2.1 · 2026-12-09
 
 - Focus High-fidelity verification on the normal entry point, the failing input, and a nearby control. Reuse applicable evidence from current tests.

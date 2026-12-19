@@ -1,6 +1,7 @@
 import contextlib
 import copy
 import io
+import json
 import os
 import subprocess
 import sys
@@ -309,11 +310,79 @@ class InstallationTests(unittest.TestCase):
         self.assertIn("AGENTS.override.md takes precedence", out)
         self.assertIn("may suppress installed roles", out)
 
+    def test_doctor_distinguishes_hidden_descriptions_from_hidden_skills(self):
+        self.save("config.toml", b"[features]\nomit_skill_descriptions = true\n")
+        self.run_command("install")
+        self.assertNotIn("suppress skill advertisements", self.run_command("doctor"))
+        with (self.home / "config.toml").open("ab") as config:
+            config.write(b"\n[skills]\ninclude_instructions = false\n")
+        self.assertIn("suppress skill advertisements", self.run_command("doctor"))
+
     def test_doctor_reports_the_selected_executable(self):
         self.run_command("install")
         result = self.run_command("doctor", "--codex-bin", "fixture-codex")
         self.select_executable.assert_called_with("fixture-codex", home=self.home)
         self.assertIn("isolated-test-codex (running Desktop backend, Codex 0.174.0-alpha.17)", result)
+
+
+class NativeProbeTests(unittest.TestCase):
+    def probe_catalog(self, catalog_text, mention_outside=False):
+        release = payload.build("minimal", enabled=["skill-design"])
+        name = "harness-design"
+        relative = f"skills/{name}/SKILL.md"
+        description = payload.skill_metadata(name, release["files"][relative])
+
+        def render(_exe, home, _project):
+            root = home.resolve() / "skills"
+            body = catalog_text.format(root=root.as_posix(), name=name, description=description)
+            # Mentions elsewhere in the prompt do not establish native discovery.
+            guidance = release["config"]["developer_instructions"]
+            if mention_outside:
+                guidance += "\n" + description
+            messages = [
+                {"role": "developer", "content": [{"text": guidance}]},
+                {"role": "developer", "content": [{"text": body}]},
+            ]
+            return messages, guidance + "\n" + body
+
+        results = [
+            subprocess.CompletedProcess([], 1, "", "codex_harness_unknown_probe"),
+            subprocess.CompletedProcess([], 0, "", ""),
+        ]
+        exe = native.Executable(Path("fixture-codex"), "test", "0.179.0")
+        with patch.object(native, "run_codex", side_effect=results), patch.object(native, "prompt_input", side_effect=render):
+            return native.probe(exe, release)
+
+    def test_probe_accepts_skill_names_and_paths_with_various_description_formats(self):
+        for alias, description in (
+            (False, "{description} "),
+            (False, ""),
+            (True, "{description} "),
+            (True, "Shortened... "),
+            (True, ""),
+        ):
+            roots = "### Skill roots\n- `r0` = `{root}`\n" if alias else ""
+            locator = "r0" if alias else "{root}"
+            row = "- {name}: " + description + "(file: " + locator + "/{name}/SKILL.md)"
+            with self.subTest(alias=alias, description=description):
+                self.assertEqual("0.179.0", self.probe_catalog(
+                    "<skills_instructions>\n## Skills\n" + roots + "### Available skills\n" + row +
+                    "\n### How to use skills\n</skills_instructions>"
+                ))
+
+    def test_probe_rejects_missing_skill_or_a_different_file_with_the_same_name(self):
+        correct = "- {name}: {description} (file: {root}/{name}/SKILL.md)"
+        for catalog in (
+            "### Available skills\n",
+            "### Available skills\n" + correct.replace("{root}/", "{root}/another-location/"),
+            "### Available skills\n" + correct.replace("{root}", "r9"),
+            "### How to use skills\n" + correct,
+        ):
+            with self.subTest(catalog=catalog):
+                with self.assertRaisesRegex(storage.Incompatible, "skills/harness-design/SKILL.md"):
+                    self.probe_catalog(
+                        "<skills_instructions>\n" + catalog + "\n</skills_instructions>", mention_outside=True
+                    )
 
 
 @unittest.skipUnless(os.environ.get("HARNESS_TEST_NATIVE"), "set HARNESS_TEST_NATIVE for an offline Codex integration check")
@@ -362,10 +431,11 @@ class NativeIntegrationTests(unittest.TestCase):
             self.assertIn(marker, result.stdout)
             self.assertIn("# High-fidelity engineering workflow", result.stdout)
             self.assertIn("Validate at the point where untrusted or unreliable data enters.", result.stdout)
-            skill_paths = (name for name in release["files"] if name.startswith("skills/harness-fidelity-"))
+            advertised = native.advertised_skill_paths(json.loads(result.stdout))
+            skill_paths = (name for name in release["files"] if name.startswith("skills/"))
             for path in skill_paths:
                 body = release["files"][path]
-                self.assertIn(Path(path).parent.name, result.stdout)
+                self.assertIn((Path(path).parent.name, (home / path).resolve()), advertised)
                 self.assertNotIn(body.split("---\n", 2)[2].strip().splitlines()[0], result.stdout)
 
 

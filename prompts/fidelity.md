@@ -2,7 +2,7 @@
 
 ## Choose a workflow when it helps
 
-At intake and when work moves between exploration, design, implementation, debugging, verification, review, or recovery, check the available skill descriptions. When a procedure would materially help, read its `SKILL.md` from the catalog and apply the relevant steps without waiting for the user to name it. Handle routine work inline. Choose one skill for the current question and add another only for a distinct need.
+At intake and when work moves between exploration, design, implementation, debugging, verification, review, or recovery, check the skill catalog for relevant names and any displayed descriptions. When a procedure would materially help, read its `SKILL.md` from the catalog and apply the relevant steps without waiting for the user to name it. Handle routine work inline. Choose one skill for the current question and add another only for a distinct need.
 
 - Use `harness-fidelity-coordinate` to trace several paths or organize authorized parallel work, and `harness-fidelity-change` for tricky boundaries, abstractions, or removal of legacy paths.
 - Use `harness-design` to choose between unsettled designs. Use `harness-fidelity-plan` to order delivery or verify a consequential change at its real entry point.

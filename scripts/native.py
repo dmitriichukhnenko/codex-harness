@@ -153,6 +153,37 @@ def prompt_input(exe, home, project, prompt="Codex Harness compatibility probe."
     return content, "\n".join(parts)
 
 
+def advertised_skill_paths(messages):
+    """Find local skill entries in the native catalog, with or without descriptions."""
+    advertised = set()
+    for message in messages:
+        if message.get("role") != "developer":
+            continue
+        for item in message.get("content") or []:
+            text = item.get("text", "")
+            if not isinstance(text, str):
+                continue
+            for catalog in re.findall(r"<skills_instructions>(.*?)</skills_instructions>", text, re.DOTALL):
+                roots = {}
+                section = ""
+                for line in catalog.splitlines():
+                    if line.startswith("### "):
+                        section = line
+                    if section == "### Skill roots":
+                        root = re.fullmatch(r"- `(r[0-9]+)` = `(.+)`", line)
+                        if root:
+                            roots[root[1]] = Path(root[2])
+                    elif section == "### Available skills":
+                        entry = re.fullmatch(r"- (harness-[a-z0-9-]+):.*\(file: (.+)\)", line)
+                        if entry:
+                            path = Path(entry[2])
+                            if not path.is_absolute() and path.parts and path.parts[0] in roots:
+                                path = roots[path.parts[0]].joinpath(*path.parts[1:])
+                            if path.is_absolute():
+                                advertised.add((entry[1], path.resolve()))
+    return advertised
+
+
 def probe(exe, release):
     with isolated_home() as (home, project):
         (home / "config.toml").write_bytes(
@@ -168,6 +199,8 @@ def probe(exe, release):
         messages, rendered = prompt_input(exe.path, home, project)
         if release:
             expectations = []
+            advertised = advertised_skill_paths(messages)
+            missing_skills = set()
             catalog = json.dumps([message.get("tools", []) for message in messages], ensure_ascii=False)
             if developer := release["config"].get("developer_instructions"):
                 expectations.append(("developer_instructions", developer))
@@ -181,8 +214,10 @@ def probe(exe, release):
                             expectations.append((path, agent[field]))
                 if path.startswith("skills/"):
                     name = Path(path).parent.name
-                    expectations.append((path, skill_metadata(name, body)))
-            absent = sorted({label for label, fragment in expectations if fragment not in rendered})
+                    skill_metadata(name, body)
+                    if (name, (home / path).resolve()) not in advertised:
+                        missing_skills.add(path)
+            absent = sorted(missing_skills | {label for label, fragment in expectations if fragment not in rendered})
             if absent:
                 raise Incompatible("Codex did not discover expected isolated components: " + ", ".join(absent))
         return exe.version

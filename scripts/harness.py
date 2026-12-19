@@ -233,7 +233,7 @@ def warnings_for(home, release, project=None):
     ):
         warnings.append("The user's multi-agent configuration may suppress installed roles.")
     if any(name.startswith("skill-") for name in components):
-        if features.get("omit_skill_descriptions") or skills.get("include_instructions") is False:
+        if skills.get("include_instructions") is False:
             warnings.append("The user's skill settings suppress skill advertisements.")
         for entry in skills.get("config", []) if isinstance(skills.get("config", []), list) else []:
             if isinstance(entry, dict) and entry.get("enabled") is False and "harness-" in str(entry.get("path", "")):
