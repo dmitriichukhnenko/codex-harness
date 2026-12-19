@@ -68,11 +68,11 @@ python evaluation/report.py path/to/evaluation-run --review path/to/evaluation-r
 ~~~
 
 - **Discovery** records which skill advertisements appear in rendered startup input.
-- **Skill reads** require successful command output with a recognizable procedure excerpt and the matching skill file path. Listings, metadata, failed commands, and prose claims give no read credit. The later-blocker case checks whether a new skill was read after the evidence that called for it.
+- **Skill reads** require a file reader targeting the skill in the evaluation home and matching procedure text in the same receipt. The evaluator handles native argument lists and escaped Windows command strings. A successful command can return a substantive excerpt. A nonzero batch requires the complete published file, including its front matter, and a separate command after the read. A failed standalone read, listing, path mention, or assistant claim earns no credit. The later-blocker case checks whether a new skill was read after the evidence that called for it.
 - **Delegation** takes successful starts and returned states from native agent events and joins the child IDs to the parent's role records in the disposable Codex home. Child model and reasoning settings use native inheritance.
 - **Adherence and efficiency** use fixture graders, entry-point outputs and exit codes, worktree scope, command counts, token usage, and the blinded case rubric. The simple request checks for unnecessary skill reads or delegation.
 
-Role metadata comes only from sessions created inside this synthetic run. For each read, the report preserves the event index. Both the script and the report label shell policy rejections separately from successful commands. The recovery case uses a seeded handoff to exercise resumption decisions. It does not force compaction on a real conversation.
+Role metadata comes only from sessions created inside this synthetic run. For each skill, `read_skills` records the first confirmed event index and `skill_read_exit_codes` records its original batch exit code. Crediting a read in a failed batch leaves the successful command count and CLI checks unchanged. Shell policy rejections are reported separately. The recovery case uses a seeded handoff to exercise resumption decisions. It does not force compaction on a real conversation.
 
 ### v1.2.0 verification
 

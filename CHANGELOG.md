@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.3 · 2026-12-19
+
+- Fix workflow evaluation for escaped Windows paths and native command arguments, including reads that trigger a later skill.
+- Recognize a complete skill read when a subsequent command fails. Retain the original batch exit code in `skill_read_exit_codes` and keep command success counts unchanged.
+- Reject misleading evidence such as path mentions, fallback copies and incomplete reads from failed batches. Add regression tests for these cases.
+- This release changes evaluation only. Installed prompts, skills, agents and profile settings are unchanged.
+
 ## 1.2.2 · 2026-12-19
 
 - Support the compact skill catalog in Codex 0.176 and later. Compatibility checks verify each isolated skill's name and resolved location even when descriptions are absent or truncated.
